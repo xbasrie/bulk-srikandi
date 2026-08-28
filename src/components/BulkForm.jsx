@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Plus, Trash2, Send, FileText, CheckCircle2, AlertCircle, Loader2, UploadCloud, FileSpreadsheet } from 'lucide-react';
+import { Plus, Trash2, Send, FileText, CheckCircle2, AlertCircle, Loader2, UploadCloud, FileSpreadsheet, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 const FileDropzone = ({ item, onFileSelect, disabled }) => {
@@ -105,6 +105,17 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
   const isFormValid = data.length > 0 && data.every(item => item.hal.trim() !== '' && item.ringkasan.trim() !== '' && item.file !== null);
   const pendingCount = data.filter(d => d.status !== 'success').length;
 
+  const downloadTemplate = () => {
+    const ws = XLSX.utils.aoa_to_sheet([
+      ["Hal", "Ringkasan"],
+      ["Surat Keterangan Kerja", "Surat keterangan untuk pegawai A"],
+      ["Surat Tugas", "Tugas dinas ke luar kota"]
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Template");
+    XLSX.writeFile(wb, "Template_Srikandi_Bulk.xlsx");
+  };
+
   const handleExcelImport = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -150,6 +161,14 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
           Data Naskah Keluar (Bulk)
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button 
+            className="btn btn-icon btn-primary" 
+            style={{ backgroundColor: 'var(--surface-color)', color: 'var(--text-primary)', border: '1px solid var(--surface-border)' }}
+            onClick={downloadTemplate} 
+            title="Download Template Excel"
+          >
+            <Download size={20} />
+          </button>
           <label className="btn btn-icon btn-primary" style={{ backgroundColor: 'var(--success-color)', cursor: isProcessing ? 'not-allowed' : 'pointer' }} title="Import dari Excel (Kolom A: Hal, Kolom B: Ringkasan)">
             <FileSpreadsheet size={20} />
             <input 
