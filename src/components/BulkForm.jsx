@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Plus, Trash2, Send, FileText, CheckCircle2, AlertCircle, Loader2, UploadCloud } from 'lucide-react';
+import { Plus, Trash2, Send, FileText, CheckCircle2, AlertCircle, Loader2, UploadCloud, FileSpreadsheet } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
 const FileDropzone = ({ item, onFileSelect, disabled }) => {
   const [isDragActive, setIsDragActive] = useState(false);
@@ -104,6 +105,43 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
   const isFormValid = data.length > 0 && data.every(item => item.hal.trim() !== '' && item.ringkasan.trim() !== '' && item.file !== null);
   const pendingCount = data.filter(d => d.status !== 'success').length;
 
+  const handleExcelImport = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const bstr = evt.target.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        const rawData = XLSX.utils.sheet_to_json(ws, { header: 1 });
+
+        // Skip the header row (assuming first row is header)
+        const rows = rawData.slice(1).filter(row => row.length > 0 && (row[0] || row[1]));
+        
+        const newData = rows.map((row, index) => ({
+          id: Date.now() + index,
+          hal: row[0] ? String(row[0]) : '',
+          ringkasan: row[1] ? String(row[1]) : '',
+          file: null,
+          status: 'idle',
+          log: ''
+        }));
+
+        setData(prev => [...prev, ...newData]);
+      } catch (err) {
+        console.error("Error reading excel file", err);
+        alert("Gagal membaca file Excel. Pastikan formatnya benar (Kolom A: Hal, Kolom B: Ringkasan)");
+      }
+      
+      // Reset input file
+      e.target.value = null;
+    };
+    reader.readAsBinaryString(file);
+  };
+
   return (
     <div className="card">
       <div className="card-title" style={{ justifyContent: 'space-between', display: 'flex' }}>
@@ -111,14 +149,26 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
           <FileText size={20} />
           Data Naskah Keluar (Bulk)
         </div>
-        <button 
-          className="btn btn-icon btn-primary" 
-          onClick={addRow} 
-          disabled={isProcessing}
-          title="Tambah Baris"
-        >
-          <Plus size={20} />
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <label className="btn btn-icon btn-primary" style={{ backgroundColor: 'var(--success-color)', cursor: isProcessing ? 'not-allowed' : 'pointer' }} title="Import dari Excel (Kolom A: Hal, Kolom B: Ringkasan)">
+            <FileSpreadsheet size={20} />
+            <input 
+              type="file" 
+              accept=".xlsx, .xls, .csv" 
+              style={{ display: 'none' }} 
+              onChange={handleExcelImport}
+              disabled={isProcessing}
+            />
+          </label>
+          <button 
+            className="btn btn-icon btn-primary" 
+            onClick={addRow} 
+            disabled={isProcessing}
+            title="Tambah Baris"
+          >
+            <Plus size={20} />
+          </button>
+        </div>
       </div>
 
       <div style={{ marginTop: '1.5rem' }}>
