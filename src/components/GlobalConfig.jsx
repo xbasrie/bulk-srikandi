@@ -16,6 +16,23 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
     return [];
   };
 
+  const fetchInstansi = async () => {
+    try {
+      const res = await api.get(`/user/api/organisasi/instansi/${decodedToken.public_organisasi_id}`);
+      if (res.data?.result?.nama) {
+        setConfig(c => ({ ...c, public_created_nama: res.data.result.nama }));
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    if (decodedToken) {
+      fetchInstansi();
+    }
+  }, [decodedToken]);
+
   const loadUnitKerja = async (inputValue) => {
     try {
       const res = await api.get(`/master/api/tatanaskah/penomoran-otomatis/get-unit-kerja?page=1&rows=50&search=${inputValue || 'SURABAYA'}&public_organisasi_id=${decodedToken.public_organisasi_id}`);

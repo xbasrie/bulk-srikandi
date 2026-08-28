@@ -94,6 +94,10 @@ function App() {
         formData.append('public_created_nama', globalConfig.public_created_nama);
         formData.append('jabatan_created_nama', globalConfig.jabatan_created_nama);
         
+        formData.append('public_organisasi_id', decodedToken.public_organisasi_id);
+        formData.append('instansi_id', decodedToken.public_organisasi_id);
+        formData.append('organisasi_id', decodedToken.organisasi_id);
+        
         if (item.file) {
           formData.append('file', item.file);
         }
