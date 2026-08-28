@@ -99,41 +99,46 @@ function App() {
         }
         
         // Tujuan
-        formData.append('tujuans[0][to_user_id]', globalConfig.tujuan.id);
-        formData.append('tujuans[0][organisasi_id]', '');
-        formData.append('tujuans[0][nama]', '');
-        formData.append('tujuans[0][jabatan]', '');
-        formData.append('tujuans[0][instansi]', '');
-        formData.append('tujuans[0][nama_pengguna]', '');
-        formData.append('tujuans[0][to_jabatan_id]', '');
-        formData.append('tujuans[0][to_organisasi_id]', '');
-        formData.append('tujuans[0][to_public_organisasi_id]', '');
+        const tj = globalConfig.tujuan.original || {};
+        formData.append('tujuans[0][to_user_id]', tj.user_id || tj.pengguna_id || tj.id || globalConfig.tujuan.id);
+        formData.append('tujuans[0][organisasi_id]', tj.organisasi_id || '');
+        formData.append('tujuans[0][nama]', tj.nama || '');
+        formData.append('tujuans[0][jabatan]', tj.jabatan || '');
+        formData.append('tujuans[0][instansi]', tj.instansi || '');
+        formData.append('tujuans[0][nama_pengguna]', tj.nama || '');
+        formData.append('tujuans[0][to_jabatan_id]', tj.jabatan_id || '');
+        formData.append('tujuans[0][to_organisasi_id]', tj.organisasi_id || '');
+        formData.append('tujuans[0][to_public_organisasi_id]', tj.public_organisasi_id || '');
         formData.append('tujuans[0][jenis]', 'UTAMA');
         formData.append('tujuans[0][naskah]', '');
-        formData.append('tujuans[0][nama_organisasi]', '');
+        formData.append('tujuans[0][nama_organisasi]', tj.unit_kerja || '');
         
         // Verifikator
         if (Array.isArray(globalConfig.verifikator)) {
           globalConfig.verifikator.forEach((v, idx) => {
-            formData.append(`verifikators[${idx}][user_id]`, v.id);
+            formData.append(`verifikators[${idx}][user_id]`, v.original?.user_id || v.original?.pengguna_id || v.id);
           });
         } else if (globalConfig.verifikator) {
-          formData.append('verifikators[0][user_id]', globalConfig.verifikator.id);
+          const v = globalConfig.verifikator;
+          formData.append('verifikators[0][user_id]', v.original?.user_id || v.original?.pengguna_id || v.id);
         }
         
         // Penandatangan
         if (Array.isArray(globalConfig.penandatangan)) {
           globalConfig.penandatangan.forEach((p, idx) => {
-            formData.append(`penandatanganans[${idx}][user_id]`, p.id);
+            const po = p.original || {};
+            formData.append(`penandatanganans[${idx}][user_id]`, po.pengguna_id || po.user_id || p.id);
             formData.append(`penandatanganans[${idx}][filename]`, '');
-            formData.append(`penandatanganans[${idx}][organisasi_id]`, decodedToken.organisasi_id);
-            formData.append(`penandatanganans[${idx}][public_organisasi_id]`, decodedToken.public_organisasi_id);
+            formData.append(`penandatanganans[${idx}][organisasi_id]`, po.organisasi_id || decodedToken.organisasi_id);
+            formData.append(`penandatanganans[${idx}][public_organisasi_id]`, po.public_organisasi_id || decodedToken.public_organisasi_id);
           });
         } else if (globalConfig.penandatangan) {
-          formData.append('penandatanganans[0][user_id]', globalConfig.penandatangan.id);
+          const p = globalConfig.penandatangan;
+          const po = p.original || {};
+          formData.append('penandatanganans[0][user_id]', po.pengguna_id || po.user_id || p.id);
           formData.append('penandatanganans[0][filename]', '');
-          formData.append('penandatanganans[0][organisasi_id]', decodedToken.organisasi_id);
-          formData.append('penandatanganans[0][public_organisasi_id]', decodedToken.public_organisasi_id);
+          formData.append('penandatanganans[0][organisasi_id]', po.organisasi_id || decodedToken.organisasi_id);
+          formData.append('penandatanganans[0][public_organisasi_id]', po.public_organisasi_id || decodedToken.public_organisasi_id);
         }
 
         const response = await api.post('/naskah-keluar/api/naskah-dinas/registrasi-naskah-dinas-keluar', formData, {
