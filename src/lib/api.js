@@ -14,7 +14,9 @@ api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('srikandi_token');
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      // Clean token just in case it has quotes or whitespace
+      const cleanToken = token.replace(/['"]+/g, '').trim();
+      config.headers['Authorization'] = `Bearer ${cleanToken}`;
     }
     return config;
   },
