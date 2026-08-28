@@ -89,9 +89,24 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
     setData(data.map(item => item.id === id ? { ...item, [field]: value } : item));
   };
 
+  const handleFileSet = (id, file) => {
+    setData(prev => prev.map(item => {
+      if (item.id === id) {
+        const fileNameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
+        return {
+          ...item,
+          file,
+          hal: item.hal.trim() === '' ? fileNameWithoutExt : item.hal,
+          ringkasan: item.ringkasan.trim() === '' ? fileNameWithoutExt : item.ringkasan
+        };
+      }
+      return item;
+    }));
+  };
+
   const handleFileChange = (id, e) => {
     if (e.target.files && e.target.files.length > 0) {
-      updateRow(id, 'file', e.target.files[0]);
+      handleFileSet(id, e.target.files[0]);
     }
   };
 
@@ -226,7 +241,7 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
                 <label className="form-label">File PDF</label>
                 <FileDropzone 
                   item={item} 
-                  onFileSelect={(file) => updateRow(item.id, 'file', file)} 
+                  onFileSelect={(file) => handleFileSet(item.id, file)} 
                   disabled={isProcessing || item.status === 'success'} 
                 />
               </div>
