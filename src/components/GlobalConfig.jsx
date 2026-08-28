@@ -35,7 +35,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
   const fetchUnitKerja = async () => {
     setLoading(l => ({ ...l, unitKerja: true }));
     try {
-      const res = await api.get(`/master/api/tatanaskah/penomoran-otomatis/get-unit-kerja?page=1&rows=50&search=&public_organisasi_id=${decodedToken.public_organisasi_id}`);
+      const res = await api.get(`/master/api/tatanaskah/penomoran-otomatis/get-unit-kerja?page=1&rows=100&search=SURABAYA&public_organisasi_id=${decodedToken.public_organisasi_id}`);
       setOptions(o => ({ ...o, unitKerja: parseSelect2(res) }));
     } catch (e) {
       console.error(e);
