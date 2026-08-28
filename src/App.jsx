@@ -129,16 +129,12 @@ function App() {
             const po = p.original || {};
             formData.append(`penandatanganans[${idx}][user_id]`, po.pengguna_id || po.user_id || p.id);
             formData.append(`penandatanganans[${idx}][filename]`, '');
-            formData.append(`penandatanganans[${idx}][organisasi_id]`, po.organisasi_id || decodedToken.organisasi_id);
-            formData.append(`penandatanganans[${idx}][public_organisasi_id]`, po.public_organisasi_id || decodedToken.public_organisasi_id);
           });
         } else if (globalConfig.penandatangan) {
           const p = globalConfig.penandatangan;
           const po = p.original || {};
           formData.append('penandatanganans[0][user_id]', po.pengguna_id || po.user_id || p.id);
           formData.append('penandatanganans[0][filename]', '');
-          formData.append('penandatanganans[0][organisasi_id]', po.organisasi_id || decodedToken.organisasi_id);
-          formData.append('penandatanganans[0][public_organisasi_id]', po.public_organisasi_id || decodedToken.public_organisasi_id);
         }
 
         const response = await api.post('/naskah-keluar/api/naskah-dinas/registrasi-naskah-dinas-keluar', formData, {
