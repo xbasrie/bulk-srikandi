@@ -94,10 +94,6 @@ function App() {
         formData.append('public_created_nama', globalConfig.public_created_nama);
         formData.append('jabatan_created_nama', globalConfig.jabatan_created_nama);
         
-        formData.append('public_organisasi_id', decodedToken.public_organisasi_id);
-        formData.append('instansi_id', decodedToken.public_organisasi_id);
-        formData.append('organisasi_id', decodedToken.organisasi_id);
-        
         if (item.file) {
           formData.append('file', item.file);
         }
@@ -130,10 +126,14 @@ function App() {
           globalConfig.penandatangan.forEach((p, idx) => {
             formData.append(`penandatanganans[${idx}][user_id]`, p.id);
             formData.append(`penandatanganans[${idx}][filename]`, '');
+            formData.append(`penandatanganans[${idx}][organisasi_id]`, decodedToken.organisasi_id);
+            formData.append(`penandatanganans[${idx}][public_organisasi_id]`, decodedToken.public_organisasi_id);
           });
         } else if (globalConfig.penandatangan) {
           formData.append('penandatanganans[0][user_id]', globalConfig.penandatangan.id);
           formData.append('penandatanganans[0][filename]', '');
+          formData.append('penandatanganans[0][organisasi_id]', decodedToken.organisasi_id);
+          formData.append('penandatanganans[0][public_organisasi_id]', decodedToken.public_organisasi_id);
         }
 
         const response = await api.post('/naskah-keluar/api/naskah-dinas/registrasi-naskah-dinas-keluar', formData, {
