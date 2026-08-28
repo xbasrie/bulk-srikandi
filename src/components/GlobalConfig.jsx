@@ -1,82 +1,75 @@
 import React, { useState, useEffect } from 'react';
 import api from '../lib/api';
 import { Settings2, RefreshCw } from 'lucide-react';
+import AsyncSelect from 'react-select/async';
 
 export default function GlobalConfig({ token, decodedToken, config, setConfig }) {
-  const [options, setOptions] = useState({
-    unitKerja: [],
-    jenisNaskah: [],
-    sifatNaskah: [],
-    klasifikasi: [],
-    tujuan: [],
-    verifikator: [],
-    penandatangan: []
-  });
-
-  const [loading, setLoading] = useState({
-    unitKerja: false,
-    jenisNaskah: false,
-    sifatNaskah: false,
-    klasifikasi: false,
-    tujuan: false,
-    verifikator: false,
-    penandatangan: false,
-    nomor: false,
-  });
-
   const parseSelect2 = (res) => {
     const data = res.data?.result?.data || res.data?.result || res.data?.data || res.data;
     if (Array.isArray(data)) {
-      return data.map(item => ({ id: item.id || item.value, text: item.text || item.nama || item.label || item.nama_full }));
+      return data.map(item => ({ 
+        value: item.id || item.value, 
+        label: item.text || item.kode_nama || item.jenis_naskah || item.sifat_naskah || item.nama_full || item.nama || item.label,
+        ...item
+      }));
     }
     return [];
   };
 
-  const fetchUnitKerja = async () => {
-    setLoading(l => ({ ...l, unitKerja: true }));
+  const loadUnitKerja = async (inputValue) => {
     try {
-      const res = await api.get(`/master/api/tatanaskah/penomoran-otomatis/get-unit-kerja?page=1&rows=100&search=SURABAYA&public_organisasi_id=${decodedToken.public_organisasi_id}`);
-      setOptions(o => ({ ...o, unitKerja: parseSelect2(res) }));
+      const res = await api.get(`/master/api/tatanaskah/penomoran-otomatis/get-unit-kerja?page=1&rows=50&search=${inputValue || 'SURABAYA'}&public_organisasi_id=${decodedToken.public_organisasi_id}`);
+      return parseSelect2(res);
     } catch (e) {
       console.error(e);
+      return [];
     }
-    setLoading(l => ({ ...l, unitKerja: false }));
   };
 
-  const fetchGeneric = async (key, url) => {
-    setLoading(l => ({ ...l, [key]: true }));
+  const loadGeneric = async (inputValue, urlTemplate) => {
     try {
+      const url = urlTemplate.replace('__SEARCH__', inputValue || '');
       const res = await api.get(url);
-      setOptions(o => ({ ...o, [key]: parseSelect2(res) }));
+      return parseSelect2(res);
     } catch (e) {
       console.error(e);
+      return [];
     }
-    setLoading(l => ({ ...l, [key]: false }));
   };
 
-  useEffect(() => {
-    fetchUnitKerja();
-    fetchGeneric('tujuan', `/user/api/pengguna/tujuan/select2?cursor=&search=&select-target=utama-internal-dan-srikandi&organisasi_id=${decodedToken.organisasi_id}`);
-    fetchGeneric('verifikator', `/user/api/pengguna/verifikator/select2?cursor=&search=&select-target=verifikator&organisasi_id=${decodedToken.organisasi_id}`);
-    fetchGeneric('penandatangan', `/user/api/pengguna/daftar-penandatangan/select2?cursor=&search=&select-target=penandatangan&organisasi_id=${decodedToken.organisasi_id}`);
-  }, [decodedToken]);
+  const handleChange = (key, selectedOption) => {
+    setConfig(c => ({ 
+      ...c, 
+      [key]: selectedOption ? { id: selectedOption.value, text: selectedOption.label } : null 
+    }));
+  };
 
-  useEffect(() => {
-    if (config.unitKerja) {
-      const unitId = config.unitKerja.id;
-      const pubId = decodedToken.public_organisasi_id;
-      const orgId = decodedToken.organisasi_id;
-      const role = decodedToken.role;
-
-      fetchGeneric('jenisNaskah', `/master/api/tatanaskah/jenis-naskah/select?cursor=&search=&select-target=select-jenis-naskah-by-unitkerja&role=${role}&unitkerja=${unitId}&public_organisasi_id=${pubId}`);
-      fetchGeneric('sifatNaskah', `/master/api/tatanaskah/sifat-naskah/select?cursor=&search=&select-target=select-sifat-naskah-by-unitkerja&role=${role}&unitkerja=${unitId}&public_organisasi_id=${pubId}`);
-      fetchGeneric('klasifikasi', `/master/api/klasifikasi/select?cursor=&search=&select-target=klasifikasi-by-unitkerja&role=${role}&unitkerja=${unitId}&organisasi_id=${orgId}&public_organisasi_id=${pubId}`);
-    }
-  }, [config.unitKerja]);
-
-  const handleChange = (key, selectedId) => {
-    const selectedObj = options[key]?.find(o => o.id.toString() === selectedId.toString()) || null;
-    setConfig(c => ({ ...c, [key]: selectedObj }));
+  const selectStyles = {
+    control: (base) => ({
+      ...base,
+      backgroundColor: 'var(--input-bg)',
+      borderColor: 'var(--input-border)',
+      color: 'var(--text-primary)',
+    }),
+    singleValue: (base) => ({
+      ...base,
+      color: 'var(--text-primary)',
+    }),
+    input: (base) => ({
+      ...base,
+      color: 'var(--text-primary)',
+    }),
+    menu: (base) => ({
+      ...base,
+      backgroundColor: '#1e293b',
+      zIndex: 999,
+    }),
+    option: (base, state) => ({
+      ...base,
+      backgroundColor: state.isFocused ? '#334155' : 'transparent',
+      color: 'white',
+      cursor: 'pointer'
+    })
   };
 
   return (
@@ -88,120 +81,95 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
       
       <div className="form-row">
         <div className="form-group">
-          <label className="form-label">
-            Unit Kerja {loading.unitKerja && <RefreshCw size={12} className="animate-spin" style={{display: 'inline'}} />}
-          </label>
-          <select 
-            className="form-control" 
-            value={config.unitKerja?.id || ''} 
-            onChange={(e) => handleChange('unitKerja', e.target.value)}
-          >
-            <option value="">-- Pilih Unit Kerja --</option>
-            {options.unitKerja.map(opt => (
-              <option key={opt.id} value={opt.id}>{opt.text || opt.nama}</option>
-            ))}
-          </select>
+          <label className="form-label">Unit Kerja</label>
+          <AsyncSelect 
+            cacheOptions 
+            defaultOptions
+            styles={selectStyles}
+            loadOptions={loadUnitKerja}
+            onChange={(opt) => handleChange('unitKerja', opt)}
+            placeholder="Cari Unit Kerja..."
+          />
         </div>
 
         <div className="form-group">
-          <label className="form-label">
-            Jenis Naskah {loading.jenisNaskah && <RefreshCw size={12} className="animate-spin" style={{display: 'inline'}} />}
-          </label>
-          <select 
-            className="form-control" 
-            value={config.jenisNaskah?.id || ''} 
-            onChange={(e) => handleChange('jenisNaskah', e.target.value)}
-            disabled={!config.unitKerja}
-          >
-            <option value="">-- Pilih Jenis Naskah --</option>
-            {options.jenisNaskah.map(opt => (
-              <option key={opt.id} value={opt.id}>{opt.text || opt.nama}</option>
-            ))}
-          </select>
+          <label className="form-label">Jenis Naskah</label>
+          <AsyncSelect 
+            cacheOptions 
+            defaultOptions
+            key={config.unitKerja?.id || 'jenis'}
+            isDisabled={!config.unitKerja}
+            styles={selectStyles}
+            loadOptions={(inputValue) => loadGeneric(inputValue, `/master/api/tatanaskah/jenis-naskah/select?cursor=&search=__SEARCH__&select-target=select-jenis-naskah-by-unitkerja&role=${decodedToken.role}&unitkerja=${config.unitKerja?.id}&public_organisasi_id=${decodedToken.public_organisasi_id}`)}
+            onChange={(opt) => handleChange('jenisNaskah', opt)}
+            placeholder="Cari Jenis Naskah..."
+          />
         </div>
 
         <div className="form-group">
-          <label className="form-label">
-            Sifat Naskah {loading.sifatNaskah && <RefreshCw size={12} className="animate-spin" style={{display: 'inline'}} />}
-          </label>
-          <select 
-            className="form-control" 
-            value={config.sifatNaskah?.id || ''} 
-            onChange={(e) => handleChange('sifatNaskah', e.target.value)}
-            disabled={!config.unitKerja}
-          >
-            <option value="">-- Pilih Sifat Naskah --</option>
-            {options.sifatNaskah.map(opt => (
-              <option key={opt.id} value={opt.id}>{opt.text || opt.nama}</option>
-            ))}
-          </select>
+          <label className="form-label">Sifat Naskah</label>
+          <AsyncSelect 
+            cacheOptions 
+            defaultOptions
+            key={config.unitKerja?.id || 'sifat'}
+            isDisabled={!config.unitKerja}
+            styles={selectStyles}
+            loadOptions={(inputValue) => loadGeneric(inputValue, `/master/api/tatanaskah/sifat-naskah/select?cursor=&search=__SEARCH__&select-target=select-sifat-naskah-by-unitkerja&role=${decodedToken.role}&unitkerja=${config.unitKerja?.id}&public_organisasi_id=${decodedToken.public_organisasi_id}`)}
+            onChange={(opt) => handleChange('sifatNaskah', opt)}
+            placeholder="Cari Sifat Naskah..."
+          />
         </div>
 
         <div className="form-group">
-          <label className="form-label">
-            Klasifikasi {loading.klasifikasi && <RefreshCw size={12} className="animate-spin" style={{display: 'inline'}} />}
-          </label>
-          <select 
-            className="form-control" 
-            value={config.klasifikasi?.id || ''} 
-            onChange={(e) => handleChange('klasifikasi', e.target.value)}
-            disabled={!config.unitKerja}
-          >
-            <option value="">-- Pilih Klasifikasi --</option>
-            {options.klasifikasi.map(opt => (
-              <option key={opt.id} value={opt.id}>{opt.text || opt.nama}</option>
-            ))}
-          </select>
+          <label className="form-label">Klasifikasi</label>
+          <AsyncSelect 
+            cacheOptions 
+            defaultOptions
+            key={config.unitKerja?.id || 'klasifikasi'}
+            isDisabled={!config.unitKerja}
+            styles={selectStyles}
+            loadOptions={(inputValue) => loadGeneric(inputValue, `/master/api/klasifikasi/select?cursor=&search=__SEARCH__&select-target=klasifikasi-by-unitkerja&role=${decodedToken.role}&unitkerja=${config.unitKerja?.id}&organisasi_id=${decodedToken.organisasi_id}&public_organisasi_id=${decodedToken.public_organisasi_id}`)}
+            onChange={(opt) => handleChange('klasifikasi', opt)}
+            placeholder="Cari Klasifikasi..."
+          />
         </div>
       </div>
 
       <div className="form-row">
         <div className="form-group">
-          <label className="form-label">
-            Tujuan {loading.tujuan && <RefreshCw size={12} className="animate-spin" style={{display: 'inline'}} />}
-          </label>
-          <select 
-            className="form-control" 
-            value={config.tujuan?.id || ''} 
-            onChange={(e) => handleChange('tujuan', e.target.value)}
-          >
-            <option value="">-- Pilih Tujuan --</option>
-            {options.tujuan.map(opt => (
-              <option key={opt.id} value={opt.id}>{opt.text || opt.nama}</option>
-            ))}
-          </select>
+          <label className="form-label">Tujuan</label>
+          <AsyncSelect 
+            cacheOptions 
+            defaultOptions
+            styles={selectStyles}
+            loadOptions={(inputValue) => loadGeneric(inputValue, `/user/api/pengguna/tujuan/select2?cursor=&search=__SEARCH__&select-target=utama-internal-dan-srikandi&organisasi_id=${decodedToken.organisasi_id}`)}
+            onChange={(opt) => handleChange('tujuan', opt)}
+            placeholder="Cari Tujuan..."
+          />
         </div>
 
         <div className="form-group">
-          <label className="form-label">
-            Verifikator {loading.verifikator && <RefreshCw size={12} className="animate-spin" style={{display: 'inline'}} />}
-          </label>
-          <select 
-            className="form-control" 
-            value={config.verifikator?.id || ''} 
-            onChange={(e) => handleChange('verifikator', e.target.value)}
-          >
-            <option value="">-- Pilih Verifikator --</option>
-            {options.verifikator.map(opt => (
-              <option key={opt.id} value={opt.id}>{opt.text || opt.nama}</option>
-            ))}
-          </select>
+          <label className="form-label">Verifikator</label>
+          <AsyncSelect 
+            cacheOptions 
+            defaultOptions
+            styles={selectStyles}
+            loadOptions={(inputValue) => loadGeneric(inputValue, `/user/api/pengguna/verifikator/select2?cursor=&search=__SEARCH__&select-target=verifikator&organisasi_id=${decodedToken.organisasi_id}`)}
+            onChange={(opt) => handleChange('verifikator', opt)}
+            placeholder="Cari Verifikator..."
+          />
         </div>
 
         <div className="form-group">
-          <label className="form-label">
-            Penandatangan {loading.penandatangan && <RefreshCw size={12} className="animate-spin" style={{display: 'inline'}} />}
-          </label>
-          <select 
-            className="form-control" 
-            value={config.penandatangan?.id || ''} 
-            onChange={(e) => handleChange('penandatangan', e.target.value)}
-          >
-            <option value="">-- Pilih Penandatangan --</option>
-            {options.penandatangan.map(opt => (
-              <option key={opt.id} value={opt.id}>{opt.text || opt.nama}</option>
-            ))}
-          </select>
+          <label className="form-label">Penandatangan</label>
+          <AsyncSelect 
+            cacheOptions 
+            defaultOptions
+            styles={selectStyles}
+            loadOptions={(inputValue) => loadGeneric(inputValue, `/user/api/pengguna/daftar-penandatangan/select2?cursor=&search=__SEARCH__&select-target=penandatangan&organisasi_id=${decodedToken.organisasi_id}`)}
+            onChange={(opt) => handleChange('penandatangan', opt)}
+            placeholder="Cari Penandatangan..."
+          />
         </div>
       </div>
 
