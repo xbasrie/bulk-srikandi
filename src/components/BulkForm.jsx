@@ -78,7 +78,7 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
   const fileInputRefs = useRef({});
 
   const addRow = () => {
-    setData([...data, { id: Date.now(), hal: '', ringkasan: '', file: null, status: 'idle', log: '' }]);
+    setData([{ id: Date.now(), hal: '', ringkasan: '', file: null, status: 'idle', log: '' }, ...data]);
   };
 
   const removeRow = (id) => {
