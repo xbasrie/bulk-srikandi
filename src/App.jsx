@@ -15,7 +15,6 @@ function App() {
     jenisNaskah: null,
     sifatNaskah: null,
     klasifikasi: null,
-    nomorNaskah: 'XXXX/Kk.13.29.01/08/2026',
     tujuan: null,
     verifikator: null,
     penandatangan: null,
@@ -57,8 +56,19 @@ function App() {
       updateItemStatus(item.id, 'loading', 'Mengirim data...');
       
       try {
+        updateItemStatus(item.id, 'loading', 'Mengambil nomor naskah...');
+        const url = `/master/api/tatanaskah/penomoran-otomatis/get-nomor?singkatan_org=Kk.13.29.01&jenis_naskah_id=${globalConfig.jenisNaskah.id}&sifat_naskah_id=${globalConfig.sifatNaskah.id}&klasifikasi_id=${globalConfig.klasifikasi.id}&tipe_nomor=SURAT KELUAR&organisasi_id=${globalConfig.unitKerja.id}`;
+        const resNomor = await api.get(url);
+        const nomorNaskah = resNomor.data?.result || resNomor.data?.nomor || '';
+
+        if (!nomorNaskah) {
+          throw new Error("Gagal mengambil nomor naskah");
+        }
+
+        updateItemStatus(item.id, 'loading', `Mengirim dengan nomor ${nomorNaskah}...`);
+        
         const formData = new FormData();
-        formData.append('nomor', globalConfig.nomorNaskah);
+        formData.append('nomor', nomorNaskah);
         formData.append('hal', item.hal);
         formData.append('ringkasan', item.ringkasan);
         formData.append('jenis_naskah_id', globalConfig.jenisNaskah.id);
@@ -142,8 +152,7 @@ function App() {
       globalConfig.klasifikasi &&
       globalConfig.tujuan &&
       globalConfig.verifikator &&
-      globalConfig.penandatangan &&
-      globalConfig.nomorNaskah
+      globalConfig.penandatangan
     );
   };
 

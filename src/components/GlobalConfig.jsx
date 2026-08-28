@@ -25,10 +25,10 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
   });
 
   const parseSelect2 = (res) => {
-    if (res.data?.results) return res.data.results;
-    if (res.data?.data) return res.data.data.map(item => ({ id: item.id || item.value, text: item.text || item.label || item.nama }));
-    if (res.data?.rows) return res.data.rows.map(item => ({ id: item.id || item.value, text: item.text || item.label || item.nama }));
-    if (Array.isArray(res.data)) return res.data.map(item => ({ id: item.id || item.value, text: item.text || item.label || item.nama }));
+    const data = res.data?.result?.data || res.data?.result || res.data?.data || res.data;
+    if (Array.isArray(data)) {
+      return data.map(item => ({ id: item.id || item.value, text: item.text || item.nama || item.label || item.nama_full }));
+    }
     return [];
   };
 
@@ -52,19 +52,6 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
       console.error(e);
     }
     setLoading(l => ({ ...l, [key]: false }));
-  };
-
-  const fetchNomorNaskah = async () => {
-    if (!config.unitKerja || !config.jenisNaskah || !config.sifatNaskah || !config.klasifikasi) return;
-    setLoading(l => ({ ...l, nomor: true }));
-    try {
-      const url = `/master/api/tatanaskah/penomoran-otomatis/get-nomor?singkatan_org=Kk.13.29.01&jenis_naskah_id=${config.jenisNaskah.id}&sifat_naskah_id=${config.sifatNaskah.id}&klasifikasi_id=${config.klasifikasi.id}&tipe_nomor=SURAT KELUAR&organisasi_id=${config.unitKerja.id}`;
-      const res = await api.get(url);
-      setConfig(c => ({ ...c, nomorNaskah: res.data?.nomor || res.data || 'Gagal generate' }));
-    } catch (e) {
-      console.error(e);
-    }
-    setLoading(l => ({ ...l, nomor: false }));
   };
 
   useEffect(() => {
@@ -218,27 +205,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
         </div>
       </div>
 
-      <div className="form-row">
-        <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-          <label className="form-label">Nomor Naskah</label>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <input 
-              type="text" 
-              className="form-control" 
-              value={config.nomorNaskah}
-              onChange={(e) => setConfig({ ...config, nomorNaskah: e.target.value })}
-            />
-            <button 
-              className="btn btn-primary" 
-              onClick={fetchNomorNaskah}
-              disabled={loading.nomor || !config.unitKerja || !config.jenisNaskah || !config.sifatNaskah || !config.klasifikasi}
-            >
-              {loading.nomor ? <RefreshCw size={18} className="animate-spin" /> : 'Generate Nomor'}
-            </button>
-          </div>
-        </div>
-      </div>
-      
+
       <details style={{ marginTop: '1rem' }}>
         <summary style={{ color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.875rem' }}>Pengaturan Tambahan (Metadata)</summary>
         <div className="form-row" style={{ marginTop: '1rem' }}>
