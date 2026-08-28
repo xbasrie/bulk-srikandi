@@ -1,0 +1,187 @@
+import React, { useState, useEffect } from 'react';
+import { jwtDecode } from 'jwt-decode';
+import api from './lib/api';
+import TokenInput from './components/TokenInput';
+import GlobalConfig from './components/GlobalConfig';
+import BulkForm from './components/BulkForm';
+import { Layers, Send, AlertCircle } from 'lucide-react';
+
+function App() {
+  const [token, setToken] = useState(localStorage.getItem('srikandi_token') || '');
+  const [decodedToken, setDecodedToken] = useState(null);
+  
+  const [globalConfig, setGlobalConfig] = useState({
+    unitKerja: null,
+    jenisNaskah: null,
+    sifatNaskah: null,
+    klasifikasi: null,
+    nomorNaskah: 'XXXX/Kk.13.29.01/08/2026',
+    tujuan: null,
+    verifikator: null,
+    penandatangan: null,
+    organisasi_created_nama: 'Sub Bagian Tata Usaha Kementerian Agama Kota Surabaya Provinsi Jawa Timur',
+    public_created_nama: 'Kementerian Agama',
+    jabatan_created_nama: 'Pranata Komputer Kankemenag Kota Surabaya',
+  });
+
+  const [bulkData, setBulkData] = useState([
+    { id: Date.now(), hal: '', ringkasan: '', file: null, status: 'idle', log: '' }
+  ]);
+
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    if (token) {
+      try {
+        const decoded = jwtDecode(token);
+        setDecodedToken(decoded);
+        localStorage.setItem('srikandi_token', token);
+      } catch (err) {
+        console.error('Invalid token', err);
+        setDecodedToken(null);
+      }
+    } else {
+      setDecodedToken(null);
+      localStorage.removeItem('srikandi_token');
+    }
+  }, [token]);
+
+  const processBulk = async () => {
+    setIsProcessing(true);
+    
+    // Process sequentially
+    for (let i = 0; i < bulkData.length; i++) {
+      const item = bulkData[i];
+      if (item.status === 'success') continue;
+      
+      updateItemStatus(item.id, 'loading', 'Mengirim data...');
+      
+      try {
+        const formData = new FormData();
+        formData.append('nomor', globalConfig.nomorNaskah);
+        formData.append('hal', item.hal);
+        formData.append('ringkasan', item.ringkasan);
+        formData.append('jenis_naskah_id', globalConfig.jenisNaskah.id);
+        formData.append('jenis_naskah_nama', globalConfig.jenisNaskah.text);
+        formData.append('sifat_naskah_id', globalConfig.sifatNaskah.id);
+        formData.append('sifat_naskah_nama', globalConfig.sifatNaskah.text);
+        formData.append('urgensi_naskah_id', '0');
+        formData.append('klasifikasi_id', globalConfig.klasifikasi.id);
+        formData.append('klasifikasi_nama', globalConfig.klasifikasi.text);
+        formData.append('sender_user_id', globalConfig.unitKerja.id);
+        formData.append('sender_user_nama', globalConfig.unitKerja.text);
+        
+        formData.append('status', 'TRANSAKSI');
+        formData.append('jenis_perkembangan', 'ASLI');
+        formData.append('ttd', 'TTE');
+        formData.append('tipe_tte', 'VISIBLE');
+        formData.append('ukuran_qr', '3X3');
+        formData.append('naskah_masuk_id', '0');
+        formData.append('document_mode', 'NASKAH KELUAR');
+        formData.append('is_naskah_final', '0');
+        
+        formData.append('organisasi_created_nama', globalConfig.organisasi_created_nama);
+        formData.append('public_created_nama', globalConfig.public_created_nama);
+        formData.append('jabatan_created_nama', globalConfig.jabatan_created_nama);
+        
+        if (item.file) {
+          formData.append('file', item.file);
+        }
+        
+        // Tujuan
+        formData.append('tujuans[0][to_user_id]', globalConfig.tujuan.id);
+        formData.append('tujuans[0][organisasi_id]', '');
+        formData.append('tujuans[0][nama]', '');
+        formData.append('tujuans[0][jabatan]', '');
+        formData.append('tujuans[0][instansi]', '');
+        formData.append('tujuans[0][nama_pengguna]', '');
+        formData.append('tujuans[0][to_jabatan_id]', '');
+        formData.append('tujuans[0][to_organisasi_id]', '');
+        formData.append('tujuans[0][to_public_organisasi_id]', '');
+        formData.append('tujuans[0][jenis]', 'UTAMA');
+        formData.append('tujuans[0][naskah]', '');
+        formData.append('tujuans[0][nama_organisasi]', '');
+        
+        // Verifikator
+        formData.append('verifikators[0][user_id]', globalConfig.verifikator.id);
+        
+        // Penandatangan
+        formData.append('penandatanganans[0][user_id]', globalConfig.penandatangan.id);
+        formData.append('penandatanganans[0][filename]', '');
+
+        const response = await api.post('/naskah-keluar/api/naskah-dinas/registrasi-naskah-dinas-keluar', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          }
+        });
+        
+        updateItemStatus(item.id, 'success', 'Berhasil dikirim!');
+      } catch (err) {
+        console.error('Error submitting item:', err);
+        updateItemStatus(item.id, 'error', `Gagal: ${err.message}`);
+        // Optionally break on first error
+        // setIsProcessing(false);
+        // return;
+      }
+    }
+    
+    setIsProcessing(false);
+  };
+
+  const updateItemStatus = (id, status, log) => {
+    setBulkData(prev => prev.map(item => 
+      item.id === id ? { ...item, status, log } : item
+    ));
+  };
+
+  const isConfigValid = () => {
+    return (
+      globalConfig.unitKerja &&
+      globalConfig.jenisNaskah &&
+      globalConfig.sifatNaskah &&
+      globalConfig.klasifikasi &&
+      globalConfig.tujuan &&
+      globalConfig.verifikator &&
+      globalConfig.penandatangan &&
+      globalConfig.nomorNaskah
+    );
+  };
+
+  return (
+    <div className="app-container">
+      <header className="header">
+        <h1>Srikandi Bulk Sender</h1>
+        <p>Aplikasi untuk mengirim surat massal ke Srikandi secara otomatis</p>
+      </header>
+
+      <TokenInput token={token} setToken={setToken} decodedToken={decodedToken} />
+
+      {decodedToken && (
+        <>
+          <GlobalConfig 
+            token={token} 
+            decodedToken={decodedToken}
+            config={globalConfig}
+            setConfig={setGlobalConfig}
+          />
+
+          {isConfigValid() ? (
+            <BulkForm 
+              data={bulkData}
+              setData={setBulkData}
+              onProcess={processBulk}
+              isProcessing={isProcessing}
+            />
+          ) : (
+            <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
+              <AlertCircle size={20} />
+              <p>Mohon lengkapi konfigurasi Master Data di atas sebelum mengisi data surat.</p>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+export default App;

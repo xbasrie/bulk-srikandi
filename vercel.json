@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/arsip-api/(.*)",
+      "destination": "https://api.arsip.go.id/$1"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
