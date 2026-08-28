@@ -20,7 +20,7 @@ function App() {
     penandatangan: null,
     organisasi_created_nama: 'Sub Bagian Tata Usaha Kementerian Agama Kota Surabaya Provinsi Jawa Timur',
     public_created_nama: 'Kementerian Agama',
-    jabatan_created_nama: 'Pranata Komputer Kankemenag Kota Surabaya',
+    jabatan_created_nama: 'Pranata Komputer Kankemenag Kota Surabaya'
   });
 
   const [bulkData, setBulkData] = useState([
