@@ -58,12 +58,12 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
     if (Array.isArray(selectedOption)) {
       setConfig(c => ({
         ...c,
-        [key]: selectedOption.map(opt => ({ id: opt.value, text: opt.label, original: opt.original }))
+        [key]: selectedOption.map(opt => ({ id: opt.value, text: opt.label, original: opt }))
       }));
     } else {
       setConfig(c => ({ 
         ...c, 
-        [key]: selectedOption ? { id: selectedOption.value, text: selectedOption.label, original: selectedOption.original } : null 
+        [key]: selectedOption ? { id: selectedOption.value, text: selectedOption.label, original: selectedOption } : null 
       }));
     }
   };
