@@ -55,10 +55,17 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
   };
 
   const handleChange = (key, selectedOption) => {
-    setConfig(c => ({ 
-      ...c, 
-      [key]: selectedOption ? { id: selectedOption.value, text: selectedOption.label } : null 
-    }));
+    if (Array.isArray(selectedOption)) {
+      setConfig(c => ({
+        ...c,
+        [key]: selectedOption.map(opt => ({ id: opt.value, text: opt.label }))
+      }));
+    } else {
+      setConfig(c => ({ 
+        ...c, 
+        [key]: selectedOption ? { id: selectedOption.value, text: selectedOption.label } : null 
+      }));
+    }
   };
 
   const selectStyles = {
@@ -176,6 +183,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
         <div className="form-group">
           <label className="form-label">Verifikator</label>
           <AsyncSelect 
+            isMulti
             cacheOptions 
             defaultOptions
             styles={selectStyles}
@@ -189,6 +197,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
         <div className="form-group">
           <label className="form-label">Penandatangan</label>
           <AsyncSelect 
+            isMulti
             cacheOptions 
             defaultOptions
             styles={selectStyles}

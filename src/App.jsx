@@ -117,11 +117,24 @@ function App() {
         formData.append('tujuans[0][nama_organisasi]', '');
         
         // Verifikator
-        formData.append('verifikators[0][user_id]', globalConfig.verifikator.id);
+        if (Array.isArray(globalConfig.verifikator)) {
+          globalConfig.verifikator.forEach((v, idx) => {
+            formData.append(`verifikators[${idx}][user_id]`, v.id);
+          });
+        } else if (globalConfig.verifikator) {
+          formData.append('verifikators[0][user_id]', globalConfig.verifikator.id);
+        }
         
         // Penandatangan
-        formData.append('penandatanganans[0][user_id]', globalConfig.penandatangan.id);
-        formData.append('penandatanganans[0][filename]', '');
+        if (Array.isArray(globalConfig.penandatangan)) {
+          globalConfig.penandatangan.forEach((p, idx) => {
+            formData.append(`penandatanganans[${idx}][user_id]`, p.id);
+            formData.append(`penandatanganans[${idx}][filename]`, '');
+          });
+        } else if (globalConfig.penandatangan) {
+          formData.append('penandatanganans[0][user_id]', globalConfig.penandatangan.id);
+          formData.append('penandatanganans[0][filename]', '');
+        }
 
         const response = await api.post('/naskah-keluar/api/naskah-dinas/registrasi-naskah-dinas-keluar', formData, {
           headers: {
@@ -155,8 +168,8 @@ function App() {
       globalConfig.sifatNaskah &&
       globalConfig.klasifikasi &&
       globalConfig.tujuan &&
-      globalConfig.verifikator &&
-      globalConfig.penandatangan
+      (Array.isArray(globalConfig.verifikator) ? globalConfig.verifikator.length > 0 : globalConfig.verifikator) &&
+      (Array.isArray(globalConfig.penandatangan) ? globalConfig.penandatangan.length > 0 : globalConfig.penandatangan)
     );
   };
 
