@@ -1,5 +1,77 @@
-import React, { useRef } from 'react';
-import { Plus, Trash2, Send, FileText, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Plus, Trash2, Send, FileText, CheckCircle2, AlertCircle, Loader2, UploadCloud } from 'lucide-react';
+
+const FileDropzone = ({ item, onFileSelect, disabled }) => {
+  const [isDragActive, setIsDragActive] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setIsDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setIsDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragActive(false);
+    
+    if (disabled) return;
+    
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      const file = e.dataTransfer.files[0];
+      if (file.type === 'application/pdf') {
+        onFileSelect(file);
+      } else {
+        alert('Hanya file PDF yang diperbolehkan');
+      }
+    }
+  };
+
+  const handleChange = (e) => {
+    e.preventDefault();
+    if (e.target.files && e.target.files[0]) {
+      onFileSelect(e.target.files[0]);
+    }
+  };
+
+  return (
+    <div 
+      className={`drop-zone ${isDragActive ? 'drop-zone-active' : ''}`}
+      onDragEnter={handleDrag}
+      onDragLeave={handleDrag}
+      onDragOver={handleDrag}
+      onDrop={handleDrop}
+      onClick={() => !disabled && fileInputRef.current.click()}
+      style={{ opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}
+    >
+      <input 
+        type="file" 
+        accept="application/pdf"
+        style={{ display: 'none' }}
+        ref={fileInputRef}
+        onChange={handleChange}
+        disabled={disabled}
+      />
+      {item.file ? (
+        <>
+          <CheckCircle2 size={24} color="var(--success-color)" />
+          <span className="drop-zone-text" style={{ color: 'var(--success-color)', fontWeight: 600 }}>{item.file.name}</span>
+        </>
+      ) : (
+        <>
+          <UploadCloud size={24} color="var(--text-secondary)" />
+          <span className="drop-zone-text">Pilih atau Drag & Drop File PDF</span>
+        </>
+      )}
+    </div>
+  );
+};
+
 
 export default function BulkForm({ data, setData, onProcess, isProcessing }) {
   const fileInputRefs = useRef({});
@@ -83,25 +155,11 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
 
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">File PDF</label>
-                <input 
-                  type="file" 
-                  accept="application/pdf"
-                  className="form-control"
-                  style={{ display: 'none' }}
-                  ref={el => fileInputRefs.current[item.id] = el}
-                  onChange={(e) => handleFileChange(item.id, e)}
-                  disabled={isProcessing || item.status === 'success'}
+                <FileDropzone 
+                  item={item} 
+                  onFileSelect={(file) => updateRow(item.id, 'file', file)} 
+                  disabled={isProcessing || item.status === 'success'} 
                 />
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button 
-                    className="btn form-control" 
-                    style={{ flex: 1, backgroundColor: 'var(--input-bg)', color: item.file ? 'var(--success-color)' : 'inherit' }}
-                    onClick={() => fileInputRefs.current[item.id].click()}
-                    disabled={isProcessing || item.status === 'success'}
-                  >
-                    {item.file ? item.file.name : 'Pilih File PDF...'}
-                  </button>
-                </div>
               </div>
 
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
