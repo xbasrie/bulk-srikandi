@@ -62,7 +62,10 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
     menu: (base) => ({
       ...base,
       backgroundColor: '#1e293b',
-      zIndex: 999,
+    }),
+    menuPortal: (base) => ({
+      ...base,
+      zIndex: 9999,
     }),
     option: (base, state) => ({
       ...base,
@@ -86,6 +89,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
             cacheOptions 
             defaultOptions
             styles={selectStyles}
+            menuPortalTarget={document.body}
             loadOptions={loadUnitKerja}
             onChange={(opt) => handleChange('unitKerja', opt)}
             placeholder="Cari Unit Kerja..."
@@ -100,6 +104,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
             key={config.unitKerja?.id || 'jenis'}
             isDisabled={!config.unitKerja}
             styles={selectStyles}
+            menuPortalTarget={document.body}
             loadOptions={(inputValue) => loadGeneric(inputValue, `/master/api/tatanaskah/jenis-naskah/select?cursor=&search=__SEARCH__&select-target=select-jenis-naskah-by-unitkerja&role=${decodedToken.role}&unitkerja=${config.unitKerja?.id}&public_organisasi_id=${decodedToken.public_organisasi_id}`)}
             onChange={(opt) => handleChange('jenisNaskah', opt)}
             placeholder="Cari Jenis Naskah..."
@@ -114,6 +119,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
             key={config.unitKerja?.id || 'sifat'}
             isDisabled={!config.unitKerja}
             styles={selectStyles}
+            menuPortalTarget={document.body}
             loadOptions={(inputValue) => loadGeneric(inputValue, `/master/api/tatanaskah/sifat-naskah/select?cursor=&search=__SEARCH__&select-target=select-sifat-naskah-by-unitkerja&role=${decodedToken.role}&unitkerja=${config.unitKerja?.id}&public_organisasi_id=${decodedToken.public_organisasi_id}`)}
             onChange={(opt) => handleChange('sifatNaskah', opt)}
             placeholder="Cari Sifat Naskah..."
@@ -128,6 +134,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
             key={config.unitKerja?.id || 'klasifikasi'}
             isDisabled={!config.unitKerja}
             styles={selectStyles}
+            menuPortalTarget={document.body}
             loadOptions={(inputValue) => loadGeneric(inputValue, `/master/api/klasifikasi/select?cursor=&search=__SEARCH__&select-target=klasifikasi-by-unitkerja&role=${decodedToken.role}&unitkerja=${config.unitKerja?.id}&organisasi_id=${decodedToken.organisasi_id}&public_organisasi_id=${decodedToken.public_organisasi_id}`)}
             onChange={(opt) => handleChange('klasifikasi', opt)}
             placeholder="Cari Klasifikasi..."
@@ -142,6 +149,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
             cacheOptions 
             defaultOptions
             styles={selectStyles}
+            menuPortalTarget={document.body}
             loadOptions={(inputValue) => loadGeneric(inputValue, `/user/api/pengguna/tujuan/select2?cursor=&search=__SEARCH__&select-target=utama-internal-dan-srikandi&organisasi_id=${decodedToken.organisasi_id}`)}
             onChange={(opt) => handleChange('tujuan', opt)}
             placeholder="Cari Tujuan..."
@@ -154,6 +162,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
             cacheOptions 
             defaultOptions
             styles={selectStyles}
+            menuPortalTarget={document.body}
             loadOptions={(inputValue) => loadGeneric(inputValue, `/user/api/pengguna/verifikator/select2?cursor=&search=__SEARCH__&select-target=verifikator&organisasi_id=${decodedToken.organisasi_id}`)}
             onChange={(opt) => handleChange('verifikator', opt)}
             placeholder="Cari Verifikator..."
@@ -166,6 +175,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
             cacheOptions 
             defaultOptions
             styles={selectStyles}
+            menuPortalTarget={document.body}
             loadOptions={(inputValue) => loadGeneric(inputValue, `/user/api/pengguna/daftar-penandatangan/select2?cursor=&search=__SEARCH__&select-target=penandatangan&organisasi_id=${decodedToken.organisasi_id}`)}
             onChange={(opt) => handleChange('penandatangan', opt)}
             placeholder="Cari Penandatangan..."
