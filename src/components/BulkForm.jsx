@@ -1,6 +1,15 @@
-import React, { useRef, useState } from 'react';
-import { Plus, Trash2, Send, FileText, CheckCircle2, AlertCircle, Loader2, UploadCloud, FileSpreadsheet, Download } from 'lucide-react';
+import React, { useRef, useState, useCallback } from 'react';
+import { Plus, Trash2, Send, FileText, CheckCircle2, AlertCircle, Loader2, UploadCloud, FileSpreadsheet, Download, Files } from 'lucide-react';
 import * as XLSX from 'xlsx';
+
+// Helper: clean filename to readable text
+const cleanFileName = (filename) => {
+  return filename
+    .replace(/\.[^/.]+$/, '')         // remove extension
+    .replace(/[_-]+/g, ' ')          // replace underscores/dashes with spaces
+    .replace(/\s+/g, ' ')            // collapse multiple spaces
+    .trim();
+};
 
 const FileDropzone = ({ item, onFileSelect, disabled }) => {
   const [isDragActive, setIsDragActive] = useState(false);
@@ -73,9 +82,94 @@ const FileDropzone = ({ item, onFileSelect, disabled }) => {
   );
 };
 
+// === BULK UPLOAD ZONE ===
+const BulkUploadZone = ({ onFilesSelected, disabled }) => {
+  const [isDragActive, setIsDragActive] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const handleDrag = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setIsDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setIsDragActive(false);
+    }
+  }, []);
+
+  const handleDrop = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragActive(false);
+    
+    if (disabled) return;
+    
+    const files = Array.from(e.dataTransfer.files);
+    const pdfFiles = files.filter(f => f.type === 'application/pdf');
+    
+    if (pdfFiles.length === 0) {
+      alert('Hanya file PDF yang diperbolehkan');
+      return;
+    }
+    
+    if (pdfFiles.length < files.length) {
+      alert(`${files.length - pdfFiles.length} file non-PDF diabaikan. Hanya file PDF yang diproses.`);
+    }
+    
+    onFilesSelected(pdfFiles);
+  }, [disabled, onFilesSelected]);
+
+  const handleChange = useCallback((e) => {
+    e.preventDefault();
+    if (e.target.files && e.target.files.length > 0) {
+      const pdfFiles = Array.from(e.target.files).filter(f => f.type === 'application/pdf');
+      if (pdfFiles.length > 0) {
+        onFilesSelected(pdfFiles);
+      } else {
+        alert('Hanya file PDF yang diperbolehkan');
+      }
+    }
+    // Reset so the same files can be selected again
+    e.target.value = null;
+  }, [onFilesSelected]);
+
+  return (
+    <div 
+      className={`bulk-upload-zone ${isDragActive ? 'bulk-upload-zone-active' : ''}`}
+      onDragEnter={handleDrag}
+      onDragLeave={handleDrag}
+      onDragOver={handleDrag}
+      onDrop={handleDrop}
+      onClick={() => !disabled && fileInputRef.current.click()}
+      style={{ opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}
+    >
+      <input 
+        type="file" 
+        accept="application/pdf"
+        multiple
+        style={{ display: 'none' }}
+        ref={fileInputRef}
+        onChange={handleChange}
+        disabled={disabled}
+      />
+      <div className="bulk-upload-zone-icon">
+        <Files size={24} color="#a78bfa" />
+      </div>
+      <span className="bulk-upload-zone-title">
+        Drop semua file PDF di sini
+      </span>
+      <span className="bulk-upload-zone-subtitle">
+        atau klik untuk pilih banyak file sekaligus — Hal & Ringkasan otomatis terisi dari nama file
+      </span>
+    </div>
+  );
+};
+
 
 export default function BulkForm({ data, setData, onProcess, isProcessing }) {
   const fileInputRefs = useRef({});
+  const [lastAddedCount, setLastAddedCount] = useState(0);
+  const [showToast, setShowToast] = useState(false);
 
   const addRow = () => {
     setData([{ id: Date.now(), hal: '', ringkasan: '', file: null, status: 'idle', log: '' }, ...data]);
@@ -92,17 +186,45 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
   const handleFileSet = (id, file) => {
     setData(prev => prev.map(item => {
       if (item.id === id) {
-        const fileNameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
+        const fileNameClean = cleanFileName(file.name);
         return {
           ...item,
           file,
-          hal: item.hal.trim() === '' ? fileNameWithoutExt : item.hal,
-          ringkasan: item.ringkasan.trim() === '' ? fileNameWithoutExt : item.ringkasan
+          hal: item.hal.trim() === '' ? fileNameClean : item.hal,
+          ringkasan: item.ringkasan.trim() === '' ? fileNameClean : item.ringkasan
         };
       }
       return item;
     }));
   };
+
+  // === BULK FILES HANDLER ===
+  const handleBulkFiles = useCallback((files) => {
+    const newRows = files.map((file, index) => {
+      const fileNameClean = cleanFileName(file.name);
+      return {
+        id: Date.now() + index + Math.random(),
+        hal: fileNameClean,
+        ringkasan: fileNameClean,
+        file: file,
+        status: 'idle',
+        log: ''
+      };
+    });
+
+    setData(prev => {
+      // If the only row is an empty default row, replace it
+      if (prev.length === 1 && prev[0].hal === '' && prev[0].ringkasan === '' && prev[0].file === null) {
+        return newRows;
+      }
+      return [...newRows, ...prev];
+    });
+
+    // Show toast
+    setLastAddedCount(files.length);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  }, [setData]);
 
   const handleFileChange = (id, e) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -168,6 +290,12 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
     reader.readAsBinaryString(file);
   };
 
+  const clearAllCompleted = () => {
+    setData(data.filter(item => item.status !== 'success'));
+  };
+
+  const successCount = data.filter(d => d.status === 'success').length;
+
   return (
     <div className="card">
       <div className="card-title" style={{ justifyContent: 'space-between', display: 'flex' }}>
@@ -175,7 +303,17 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
           <FileText size={20} />
           Data Naskah Keluar (Bulk)
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          {successCount > 0 && (
+            <button
+              className="btn btn-icon"
+              style={{ backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '8px', padding: '0.4rem 0.75rem', fontSize: '0.75rem' }}
+              onClick={clearAllCompleted}
+              title="Hapus semua yang berhasil"
+            >
+              <CheckCircle2 size={14} /> {successCount} selesai
+            </button>
+          )}
           <button 
             className="btn btn-icon btn-primary" 
             style={{ backgroundColor: 'var(--surface-color)', color: 'var(--text-primary)', border: '1px solid var(--surface-border)' }}
@@ -198,79 +336,99 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
             className="btn btn-icon btn-primary" 
             onClick={addRow} 
             disabled={isProcessing}
-            title="Tambah Baris"
+            title="Tambah Baris Manual"
           >
             <Plus size={20} />
           </button>
         </div>
       </div>
 
+      {/* === BULK UPLOAD ZONE === */}
+      <BulkUploadZone 
+        onFilesSelected={handleBulkFiles} 
+        disabled={isProcessing} 
+      />
+
+      {showToast && (
+        <div className="files-added-toast">
+          <CheckCircle2 size={16} />
+          {lastAddedCount} file PDF berhasil ditambahkan! Hal & Ringkasan otomatis terisi.
+        </div>
+      )}
+
       <div style={{ marginTop: '1.5rem' }}>
         {data.length === 0 ? (
           <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2rem 0' }}>
-            Belum ada data. Klik tombol + untuk menambah.
+            Belum ada data. Drop file PDF di atas atau klik tombol + untuk menambah manual.
           </p>
         ) : (
-          data.map((item, index) => (
-            <div key={item.id} className="bulk-item">
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Hal</label>
-                <input 
-                  type="text" 
-                  className="form-control" 
-                  placeholder="Contoh: SUKET BEKERJA..." 
-                  value={item.hal}
-                  onChange={(e) => updateRow(item.id, 'hal', e.target.value)}
-                  disabled={isProcessing || item.status === 'success'}
-                />
-              </div>
-
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Ringkasan</label>
-                <input 
-                  type="text" 
-                  className="form-control" 
-                  placeholder="Ringkasan surat..." 
-                  value={item.ringkasan}
-                  onChange={(e) => updateRow(item.id, 'ringkasan', e.target.value)}
-                  disabled={isProcessing || item.status === 'success'}
-                />
-              </div>
-
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">File PDF</label>
-                <FileDropzone 
-                  item={item} 
-                  onFileSelect={(file) => handleFileSet(item.id, file)} 
-                  disabled={isProcessing || item.status === 'success'} 
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <button 
-                  className="btn btn-icon btn-danger" 
-                  onClick={() => removeRow(item.id)}
-                  disabled={isProcessing || data.length === 1}
-                  title="Hapus Baris"
-                >
-                  <Trash2 size={20} />
-                </button>
-              </div>
-
-              {/* Status and Log Row */}
-              <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
-                <span className={`badge badge-${item.status}`}>
-                  <StatusIcon status={item.status} />
-                  {item.status.toUpperCase()}
-                </span>
-                {item.log && (
-                  <span style={{ fontSize: '0.875rem', color: item.status === 'error' ? 'var(--danger-color)' : 'var(--text-secondary)' }}>
-                    {item.log}
-                  </span>
-                )}
-              </div>
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                {data.length} surat — {pendingCount} menunggu, {successCount} selesai
+              </span>
             </div>
-          ))
+            {data.map((item, index) => (
+              <div key={item.id} className="bulk-item">
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="form-label">Hal</label>
+                  <input 
+                    type="text" 
+                    className="form-control" 
+                    placeholder="Contoh: SUKET BEKERJA..." 
+                    value={item.hal}
+                    onChange={(e) => updateRow(item.id, 'hal', e.target.value)}
+                    disabled={isProcessing || item.status === 'success'}
+                  />
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="form-label">Ringkasan</label>
+                  <input 
+                    type="text" 
+                    className="form-control" 
+                    placeholder="Ringkasan surat..." 
+                    value={item.ringkasan}
+                    onChange={(e) => updateRow(item.id, 'ringkasan', e.target.value)}
+                    disabled={isProcessing || item.status === 'success'}
+                  />
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="form-label">File PDF</label>
+                  <FileDropzone 
+                    item={item} 
+                    onFileSelect={(file) => handleFileSet(item.id, file)} 
+                    disabled={isProcessing || item.status === 'success'} 
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  <button 
+                    className="btn btn-icon btn-danger" 
+                    onClick={() => removeRow(item.id)}
+                    disabled={isProcessing}
+                    title="Hapus Baris"
+                  >
+                    <Trash2 size={20} />
+                  </button>
+                </div>
+
+                {/* Status and Log Row */}
+                <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
+                  <span className={`badge badge-${item.status}`}>
+                    <StatusIcon status={item.status} />
+                    {item.status.toUpperCase()}
+                  </span>
+                  {item.log && (
+                    <span style={{ fontSize: '0.875rem', color: item.status === 'error' ? 'var(--danger-color)' : 'var(--text-secondary)' }}>
+                      {item.log}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </>
         )}
       </div>
 
