@@ -29,7 +29,7 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
 
   const fetchMetadata = async () => {
     try {
-      const url = `/naskah-keluar/api/log-naskah/log-naskah-keluar?cursor=null&rows=1&user_id=${decodedToken.id}&sortField=&sortOrder=null`;
+      const url = `/naskah-keluar/api/log-naskah/log-naskah-keluar?cursor=null&rows=10&user_id=${decodedToken.id}&sortField=&sortOrder=null&filters%5Btanggal%5D%5Bvalue%5D=&filters%5Bnomor%5D%5Bvalue%5D=&filters%5Bhal%5D%5Bvalue%5D=&filters%5Borganisasi_created_nama%5D%5Bvalue%5D=&filters%5Bstatus_verifikator%5D%5Bvalue%5D=&filters%5Bstatus_penandatangan%5D%5Bvalue%5D=&filters%5Bstatus_send%5D%5Bvalue%5D=&filters%5Bstatus_berkas%5D%5Bvalue%5D=`;
       const res = await api.get(url);
       const data = res.data?.result?.data;
       if (data && data.length > 0) {
@@ -40,6 +40,8 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
           public_created_nama: firstItem.public_created_nama || c.public_created_nama,
           jabatan_created_nama: firstItem.jabatan_created_nama || c.jabatan_created_nama
         }));
+      } else {
+        console.warn("Data log-naskah-keluar kosong.");
       }
     } catch (e) {
       console.error("Gagal mengambil metadata:", e);
