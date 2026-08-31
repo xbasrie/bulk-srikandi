@@ -18,9 +18,9 @@ function App() {
     tujuan: null,
     verifikator: null,
     penandatangan: null,
-    organisasi_created_nama: 'Sub Bagian Tata Usaha Kementerian Agama Kota Surabaya Provinsi Jawa Timur',
-    public_created_nama: 'Kementerian Agama',
-    jabatan_created_nama: 'Pranata Komputer Kankemenag Kota Surabaya'
+    organisasi_created_nama: '',
+    public_created_nama: '',
+    jabatan_created_nama: ''
   });
 
   const [bulkData, setBulkData] = useState([

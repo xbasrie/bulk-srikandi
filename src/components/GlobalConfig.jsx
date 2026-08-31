@@ -27,9 +27,29 @@ export default function GlobalConfig({ token, decodedToken, config, setConfig })
     }
   };
 
+  const fetchMetadata = async () => {
+    try {
+      const url = `/naskah-keluar/api/log-naskah/log-naskah-keluar?cursor=null&rows=1&user_id=${decodedToken.id}&sortField=&sortOrder=null`;
+      const res = await api.get(url);
+      const data = res.data?.result?.data;
+      if (data && data.length > 0) {
+        const firstItem = data[0];
+        setConfig(c => ({ 
+          ...c, 
+          organisasi_created_nama: firstItem.organisasi_created_nama || c.organisasi_created_nama,
+          public_created_nama: firstItem.public_created_nama || c.public_created_nama,
+          jabatan_created_nama: firstItem.jabatan_created_nama || c.jabatan_created_nama
+        }));
+      }
+    } catch (e) {
+      console.error("Gagal mengambil metadata:", e);
+    }
+  };
+
   useEffect(() => {
     if (decodedToken) {
       fetchInstansi();
+      fetchMetadata();
     }
   }, [decodedToken]);
 
