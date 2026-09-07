@@ -260,7 +260,7 @@ const BulkUploadZone = ({ onFilesSelected, disabled }) => {
 };
 
 
-export default function BulkForm({ data, setData, onProcess, isProcessing }) {
+export default function BulkForm({ data, setData, onProcess, isProcessing, lampiranMode }) {
   const fileInputRefs = useRef({});
   const [lastAddedCount, setLastAddedCount] = useState(0);
   const [showToast, setShowToast] = useState(false);
@@ -490,24 +490,35 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', gridColumn: '1 / -1' }}>
+                {lampiranMode === 'per-surat' ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', gridColumn: '1 / -1' }}>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label">File PDF Utama</label>
+                      <FileDropzone 
+                        item={item} 
+                        onFileSelect={(file) => handleFileSet(item.id, file)} 
+                        disabled={isProcessing || item.status === 'success'} 
+                      />
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label">Lampiran Spesifik Baris</label>
+                      <LampiranDropzone 
+                        item={item}
+                        onLampiransChange={(files) => updateRow(item.id, 'lampirans', files)}
+                        disabled={isProcessing || item.status === 'success'}
+                      />
+                    </div>
+                  </div>
+                ) : (
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label">File PDF Utama</label>
+                    <label className="form-label">File PDF</label>
                     <FileDropzone 
                       item={item} 
                       onFileSelect={(file) => handleFileSet(item.id, file)} 
                       disabled={isProcessing || item.status === 'success'} 
                     />
                   </div>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label">Lampiran Spesifik Baris</label>
-                    <LampiranDropzone 
-                      item={item}
-                      onLampiransChange={(files) => updateRow(item.id, 'lampirans', files)}
-                      disabled={isProcessing || item.status === 'success'}
-                    />
-                  </div>
-                </div>
+                )}
 
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                   <button 

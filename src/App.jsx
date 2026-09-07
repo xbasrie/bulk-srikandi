@@ -121,6 +121,7 @@ function App() {
   ]);
 
   const [globalLampirans, setGlobalLampirans] = useState([]);
+  const [lampiranMode, setLampiranMode] = useState('kolektif'); // 'kolektif' | 'per-surat'
 
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -193,9 +194,11 @@ function App() {
           formData.append('file', item.file);
         }
         
-        // Gabungkan lampiran global dan lampiran spesifik baris
-        const allLampirans = [...globalLampirans, ...(item.lampirans || [])];
-        allLampirans.forEach((lampiran, idx) => {
+        // Lampiran sesuai mode aktif
+        const activeLampirans = lampiranMode === 'kolektif' 
+          ? globalLampirans 
+          : (item.lampirans || []);
+        activeLampirans.forEach((lampiran, idx) => {
           formData.append(`lampirans[${idx}][file]`, lampiran);
           formData.append(`lampirans[${idx}][naskah]`, 'KELUAR');
         });
@@ -296,22 +299,67 @@ function App() {
 
           {isConfigValid() ? (
             <>
-              {/* GLOBAL LAMPIRAN SECTION */}
+              {/* LAMPIRAN MODE TOGGLE */}
               <div className="card" style={{ marginBottom: '1.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
                   <Layers size={20} />
-                  <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Lampiran Kolektif (Global)</h3>
+                  <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Mode Lampiran</h3>
                 </div>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-                  File yang diupload di sini akan dilampirkan ke <strong>semua</strong> surat yang akan dikirim.
-                </p>
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <GlobalLampiranDropzone 
-                    lampirans={globalLampirans}
-                    onLampiransChange={setGlobalLampirans}
+
+                {/* Toggle Switch */}
+                <div style={{ display: 'flex', gap: '0', marginBottom: '1rem', borderRadius: '10px', overflow: 'hidden', border: '1px solid var(--surface-border)', width: 'fit-content' }}>
+                  <button
+                    onClick={() => { setLampiranMode('kolektif'); }}
                     disabled={isProcessing}
-                  />
+                    style={{
+                      padding: '0.6rem 1.2rem',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      border: 'none',
+                      cursor: isProcessing ? 'not-allowed' : 'pointer',
+                      background: lampiranMode === 'kolektif' ? 'var(--accent-color)' : 'var(--surface-color)',
+                      color: lampiranMode === 'kolektif' ? '#fff' : 'var(--text-secondary)',
+                      transition: 'all 0.2s ease',
+                    }}
+                  >
+                    📎 Kolektif (Semua Surat)
+                  </button>
+                  <button
+                    onClick={() => { setLampiranMode('per-surat'); }}
+                    disabled={isProcessing}
+                    style={{
+                      padding: '0.6rem 1.2rem',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      border: 'none',
+                      cursor: isProcessing ? 'not-allowed' : 'pointer',
+                      background: lampiranMode === 'per-surat' ? 'var(--accent-color)' : 'var(--surface-color)',
+                      color: lampiranMode === 'per-surat' ? '#fff' : 'var(--text-secondary)',
+                      transition: 'all 0.2s ease',
+                    }}
+                  >
+                    📄 Per Surat (Berbeda Tiap Surat)
+                  </button>
                 </div>
+
+                {lampiranMode === 'kolektif' ? (
+                  <>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+                      File yang diupload di sini akan dilampirkan ke <strong>semua</strong> surat yang akan dikirim.
+                    </p>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <GlobalLampiranDropzone 
+                        lampirans={globalLampirans}
+                        onLampiransChange={setGlobalLampirans}
+                        disabled={isProcessing}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                    Upload lampiran yang berbeda di setiap baris surat pada tabel di bawah.
+                  </p>
+                )}
               </div>
 
               <BulkForm 
@@ -319,6 +367,7 @@ function App() {
                 setData={setBulkData}
                 onProcess={processBulk}
                 isProcessing={isProcessing}
+                lampiranMode={lampiranMode}
               />
             </>
           ) : (
