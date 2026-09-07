@@ -1,4 +1,5 @@
 import axios from 'axios';
+import Swal from 'sweetalert2';
 
 // Create an Axios instance
 const api = axios.create({
@@ -21,6 +22,24 @@ api.interceptors.request.use(
     return config;
   },
   (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Add a response interceptor to handle errors globally
+api.interceptors.response.use(
+  (response) => {
+    return response;
+  },
+  (error) => {
+    if (error.response && error.response.status === 502) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Server Error',
+        text: 'Srikandi lagi error (502 Bad Gateway)',
+        confirmButtonColor: '#0066cc'
+      });
+    }
     return Promise.reject(error);
   }
 );
