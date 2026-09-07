@@ -82,6 +82,100 @@ const FileDropzone = ({ item, onFileSelect, disabled }) => {
   );
 };
 
+// === LAMPIRAN DROPZONE (PER-ROW) ===
+const LampiranDropzone = ({ item, onLampiransChange, disabled }) => {
+  const [isDragActive, setIsDragActive] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setIsDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setIsDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragActive(false);
+    
+    if (disabled) return;
+    
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const newFiles = Array.from(e.dataTransfer.files);
+      onLampiransChange([...(item.lampirans || []), ...newFiles]);
+    }
+  };
+
+  const handleChange = (e) => {
+    e.preventDefault();
+    if (e.target.files && e.target.files.length > 0) {
+      const newFiles = Array.from(e.target.files);
+      onLampiransChange([...(item.lampirans || []), ...newFiles]);
+    }
+    e.target.value = null;
+  };
+
+  const removeFile = (e, index) => {
+    e.stopPropagation();
+    const newLampirans = [...(item.lampirans || [])];
+    newLampirans.splice(index, 1);
+    onLampiransChange(newLampirans);
+  };
+
+  return (
+    <div 
+      className={`drop-zone ${isDragActive ? 'drop-zone-active' : ''}`}
+      onDragEnter={handleDrag}
+      onDragLeave={handleDrag}
+      onDragOver={handleDrag}
+      onDrop={handleDrop}
+      onClick={() => !disabled && fileInputRef.current.click()}
+      style={{ opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer', padding: '1rem' }}
+    >
+      <input 
+        type="file" 
+        multiple
+        style={{ display: 'none' }}
+        ref={fileInputRef}
+        onChange={handleChange}
+        disabled={disabled}
+      />
+      {item.lampirans && item.lampirans.length > 0 ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', width: '100%' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textAlign: 'left', marginBottom: '0.25rem' }}>
+            {item.lampirans.length} Lampiran Spesifik:
+          </div>
+          {item.lampirans.map((f, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--surface-color)', padding: '0.25rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem' }}>
+              <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '80%' }}>{f.name}</span>
+              <button 
+                type="button"
+                onClick={(e) => removeFile(e, i)}
+                style={{ background: 'none', border: 'none', color: 'var(--danger-color)', cursor: 'pointer', padding: '0.1rem' }}
+                title="Hapus Lampiran"
+              >
+                <Trash2 size={12} />
+              </button>
+            </div>
+          ))}
+          <div style={{ fontSize: '0.75rem', color: 'var(--primary-color)', marginTop: '0.25rem' }}>
+            + Tambah file lain
+          </div>
+        </div>
+      ) : (
+        <>
+          <UploadCloud size={24} color="var(--text-secondary)" />
+          <span className="drop-zone-text" style={{ fontSize: '0.75rem' }}>Pilih/Drop Lampiran (Opsional)</span>
+        </>
+      )}
+    </div>
+  );
+};
+
 // === BULK UPLOAD ZONE ===
 const BulkUploadZone = ({ onFilesSelected, disabled }) => {
   const [isDragActive, setIsDragActive] = useState(false);
@@ -172,7 +266,7 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
   const [showToast, setShowToast] = useState(false);
 
   const addRow = () => {
-    setData([{ id: Date.now(), hal: '', ringkasan: '', file: null, status: 'idle', log: '' }, ...data]);
+    setData([{ id: Date.now(), hal: '', ringkasan: '', file: null, lampirans: [], status: 'idle', log: '' }, ...data]);
   };
 
   const removeRow = (id) => {
@@ -207,6 +301,7 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
         hal: fileNameClean,
         ringkasan: fileNameClean,
         file: file,
+        lampirans: [],
         status: 'idle',
         log: ''
       };
@@ -274,6 +369,7 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
           hal: row[0] ? String(row[0]) : '',
           ringkasan: row[1] ? String(row[1]) : '',
           file: null,
+          lampirans: [],
           status: 'idle',
           log: ''
         }));
@@ -394,13 +490,23 @@ export default function BulkForm({ data, setData, onProcess, isProcessing }) {
                   />
                 </div>
 
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label">File PDF</label>
-                  <FileDropzone 
-                    item={item} 
-                    onFileSelect={(file) => handleFileSet(item.id, file)} 
-                    disabled={isProcessing || item.status === 'success'} 
-                  />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', gridColumn: '1 / -1' }}>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="form-label">File PDF Utama</label>
+                    <FileDropzone 
+                      item={item} 
+                      onFileSelect={(file) => handleFileSet(item.id, file)} 
+                      disabled={isProcessing || item.status === 'success'} 
+                    />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="form-label">Lampiran Spesifik Baris</label>
+                    <LampiranDropzone 
+                      item={item}
+                      onLampiransChange={(files) => updateRow(item.id, 'lampirans', files)}
+                      disabled={isProcessing || item.status === 'success'}
+                    />
+                  </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>

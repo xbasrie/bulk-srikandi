@@ -24,8 +24,10 @@ function App() {
   });
 
   const [bulkData, setBulkData] = useState([
-    { id: Date.now(), hal: '', ringkasan: '', file: null, status: 'idle', log: '' }
+    { id: Date.now(), hal: '', ringkasan: '', file: null, lampirans: [], status: 'idle', log: '' }
   ]);
+
+  const [globalLampirans, setGlobalLampirans] = useState([]);
 
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -97,6 +99,12 @@ function App() {
         if (item.file) {
           formData.append('file', item.file);
         }
+        
+        // Gabungkan lampiran global dan lampiran spesifik baris
+        const allLampirans = [...globalLampirans, ...(item.lampirans || [])];
+        allLampirans.forEach((lampiran) => {
+          formData.append('file_lampiran[]', lampiran);
+        });
         
         // Tujuan
         const tj = globalConfig.tujuan.original || {};
@@ -193,12 +201,46 @@ function App() {
           />
 
           {isConfigValid() ? (
-            <BulkForm 
-              data={bulkData}
-              setData={setBulkData}
-              onProcess={processBulk}
-              isProcessing={isProcessing}
-            />
+            <>
+              {/* GLOBAL LAMPIRAN SECTION */}
+              <div className="card" style={{ marginBottom: '1.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+                  <Layers size={20} />
+                  <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Lampiran Kolektif (Global)</h3>
+                </div>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+                  File yang diupload di sini akan dilampirkan ke <strong>semua</strong> surat yang akan dikirim.
+                </p>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <input
+                    type="file"
+                    multiple
+                    className="form-control"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        setGlobalLampirans(Array.from(e.target.files));
+                      }
+                    }}
+                    disabled={isProcessing}
+                  />
+                  {globalLampirans.length > 0 && (
+                    <div style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>
+                      <strong>{globalLampirans.length} file dipilih:</strong>
+                      <ul style={{ paddingLeft: '1.2rem', marginTop: '0.25rem', color: 'var(--text-secondary)' }}>
+                        {globalLampirans.map((f, i) => <li key={i}>{f.name}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <BulkForm 
+                data={bulkData}
+                setData={setBulkData}
+                onProcess={processBulk}
+                isProcessing={isProcessing}
+              />
+            </>
           ) : (
             <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
               <AlertCircle size={20} />
