@@ -195,8 +195,9 @@ function App() {
         
         // Gabungkan lampiran global dan lampiran spesifik baris
         const allLampirans = [...globalLampirans, ...(item.lampirans || [])];
-        allLampirans.forEach((lampiran) => {
-          formData.append('file_lampiran[]', lampiran);
+        allLampirans.forEach((lampiran, idx) => {
+          formData.append(`lampirans[${idx}][file]`, lampiran);
+          formData.append(`lampirans[${idx}][naskah]`, 'KELUAR');
         });
         
         // Tujuan
