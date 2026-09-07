@@ -4,7 +4,8 @@ import api from './lib/api';
 import TokenInput from './components/TokenInput';
 import GlobalConfig from './components/GlobalConfig';
 import BulkForm from './components/BulkForm';
-import { Layers, Send, AlertCircle, UploadCloud, Trash2 } from 'lucide-react';
+import BulkDownload from './components/BulkDownload';
+import { Layers, Send, AlertCircle, UploadCloud, Trash2, Download } from 'lucide-react';
 
 const GlobalLampiranDropzone = ({ lampirans, onLampiransChange, disabled }) => {
   const [isDragActive, setIsDragActive] = React.useState(false);
@@ -102,6 +103,7 @@ const GlobalLampiranDropzone = ({ lampirans, onLampiransChange, disabled }) => {
 function App() {
   const [token, setToken] = useState(localStorage.getItem('srikandi_token') || '');
   const [decodedToken, setDecodedToken] = useState(null);
+  const [activeTab, setActiveTab] = useState('sender');
   
   const [globalConfig, setGlobalConfig] = useState({
     unitKerja: null,
@@ -292,9 +294,39 @@ function App() {
 
       {decodedToken && (
         <>
-          <GlobalConfig 
-            token={token} 
-            decodedToken={decodedToken}
+          {/* TAB NAVIGATION */}
+          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', background: 'var(--surface-color)', padding: '0.5rem', borderRadius: '12px', border: '1px solid var(--surface-border)' }}>
+            <button
+              onClick={() => setActiveTab('sender')}
+              style={{
+                flex: 1, padding: '0.75rem', borderRadius: '8px', border: 'none', fontWeight: 600, fontSize: '1rem',
+                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                background: activeTab === 'sender' ? 'var(--primary-color)' : 'transparent',
+                color: activeTab === 'sender' ? '#fff' : 'var(--text-secondary)',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <Send size={18} /> Bulk Sender
+            </button>
+            <button
+              onClick={() => setActiveTab('download')}
+              style={{
+                flex: 1, padding: '0.75rem', borderRadius: '8px', border: 'none', fontWeight: 600, fontSize: '1rem',
+                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                background: activeTab === 'download' ? 'var(--primary-color)' : 'transparent',
+                color: activeTab === 'download' ? '#fff' : 'var(--text-secondary)',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <Download size={18} /> Bulk Download
+            </button>
+          </div>
+
+          {activeTab === 'sender' && (
+            <>
+              <GlobalConfig 
+                token={token} 
+                decodedToken={decodedToken}
             config={globalConfig}
             setConfig={setGlobalConfig}
           />
@@ -397,6 +429,12 @@ function App() {
               <AlertCircle size={20} />
               <p>Mohon lengkapi konfigurasi Master Data di atas sebelum mengisi data surat.</p>
             </div>
+          )}
+          </>
+          )}
+
+          {activeTab === 'download' && (
+            <BulkDownload token={token} decodedToken={decodedToken} />
           )}
         </>
       )}
