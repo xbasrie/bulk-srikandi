@@ -121,7 +121,7 @@ function App() {
   ]);
 
   const [globalLampirans, setGlobalLampirans] = useState([]);
-  const [lampiranMode, setLampiranMode] = useState('kolektif'); // 'kolektif' | 'per-surat'
+  const [lampiranMode, setLampiranMode] = useState('tanpa'); // 'tanpa' | 'kolektif' | 'per-surat'
 
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -197,7 +197,9 @@ function App() {
         // Lampiran sesuai mode aktif
         const activeLampirans = lampiranMode === 'kolektif' 
           ? globalLampirans 
-          : (item.lampirans || []);
+          : lampiranMode === 'per-surat' 
+            ? (item.lampirans || []) 
+            : [];
         activeLampirans.forEach((lampiran, idx) => {
           formData.append(`lampirans[${idx}][file]`, lampiran);
           formData.append(`lampirans[${idx}][naskah]`, 'KELUAR');
@@ -309,6 +311,22 @@ function App() {
                 {/* Toggle Switch */}
                 <div style={{ display: 'flex', gap: '0', marginBottom: '1rem', borderRadius: '10px', overflow: 'hidden', border: '1px solid var(--surface-border)', width: 'fit-content' }}>
                   <button
+                    onClick={() => { setLampiranMode('tanpa'); }}
+                    disabled={isProcessing}
+                    style={{
+                      padding: '0.6rem 1.2rem',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      border: 'none',
+                      cursor: isProcessing ? 'not-allowed' : 'pointer',
+                      background: lampiranMode === 'tanpa' ? 'var(--accent-color)' : 'var(--surface-color)',
+                      color: lampiranMode === 'tanpa' ? '#fff' : 'var(--text-secondary)',
+                      transition: 'all 0.2s ease',
+                    }}
+                  >
+                    🚫 Tanpa Lampiran
+                  </button>
+                  <button
                     onClick={() => { setLampiranMode('kolektif'); }}
                     disabled={isProcessing}
                     style={{
@@ -355,9 +373,13 @@ function App() {
                       />
                     </div>
                   </>
-                ) : (
+                ) : lampiranMode === 'per-surat' ? (
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                     Upload lampiran yang berbeda di setiap baris surat pada tabel di bawah.
+                  </p>
+                ) : (
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                    Surat akan dikirim tanpa file lampiran.
                   </p>
                 )}
               </div>
