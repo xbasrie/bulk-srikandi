@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import api from '../lib/api';
+import JSZip from 'jszip';
 import { 
   Download, 
   RefreshCw, 
@@ -8,9 +9,10 @@ import {
   FileText, 
   Search, 
   ChevronDown, 
-  ExternalLink,
   Info,
-  Check
+  Check,
+  Archive,
+  Files
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
@@ -121,6 +123,7 @@ const BulkDownload = ({ token, decodedToken }) => {
     }
   };
 
+  // Unduh 1 file tunggal langsung sebagai blob PDF
   const downloadSingle = async (doc) => {
     try {
       const fileConvert = encodeURIComponent(doc.file_convert);
@@ -129,32 +132,41 @@ const BulkDownload = ({ token, decodedToken }) => {
       
       const res = await api.get(url);
       if (res.data && res.data.url) {
+        const fileRes = await fetch(res.data.url);
+        if (!fileRes.ok) throw new Error(`HTTP ${fileRes.status}`);
+        const blob = await fileRes.blob();
+        const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = res.data.url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
+        a.href = blobUrl;
+        let fileName = doc.file_name_original || doc.file_convert || `Dokumen_${doc.id}.pdf`;
+        fileName = fileName.replace(/[/\\?%*:|"<>]/g, '_');
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
       } else {
         Swal.fire('Gagal', 'URL berkas tidak ditemukan', 'warning');
       }
     } catch (err) {
       console.error('Download single error:', err);
-      Swal.fire('Error', 'Gagal mengambil URL berkas: ' + (err.message || ''), 'error');
+      Swal.fire('Error', 'Gagal mengunduh berkas: ' + (err.message || ''), 'error');
     }
   };
 
-  const downloadSelected = async () => {
+  // Unduh semua file terpilih dan gabungkan ke dalam 1 file ZIP (Bebas blokir browser!)
+  const downloadAsZip = async () => {
     if (selectedIds.length === 0) return;
     
     setIsDownloading(true);
     const selectedDocs = documents.filter(doc => selectedIds.includes(doc.id));
+    const zip = new JSZip();
     let successCount = 0;
+    const usedNames = new Set();
     
     for (let i = 0; i < selectedDocs.length; i++) {
       const doc = selectedDocs[i];
-      setDownloadProgress(`Mengunduh ${i + 1} dari ${selectedDocs.length}...`);
+      setDownloadProgress(`Mengambil berkas ${i + 1} dari ${selectedDocs.length}...`);
       
       try {
         const fileConvert = encodeURIComponent(doc.file_convert);
@@ -163,19 +175,96 @@ const BulkDownload = ({ token, decodedToken }) => {
         
         const res = await api.get(url);
         if (res.data && res.data.url) {
+          const fileRes = await fetch(res.data.url);
+          if (!fileRes.ok) throw new Error(`HTTP ${fileRes.status}`);
+          const buffer = await fileRes.arrayBuffer();
+          
+          let fileName = doc.file_name_original || doc.file_convert || `Dokumen_${doc.id}.pdf`;
+          fileName = fileName.replace(/[/\\?%*:|"<>]/g, '_');
+          if (usedNames.has(fileName)) {
+            const extIdx = fileName.lastIndexOf('.');
+            if (extIdx !== -1) {
+              fileName = `${fileName.slice(0, extIdx)}_${i + 1}${fileName.slice(extIdx)}`;
+            } else {
+              fileName = `${fileName}_${i + 1}.pdf`;
+            }
+          }
+          usedNames.add(fileName);
+          
+          zip.file(fileName, buffer);
+          successCount++;
+        }
+      } catch (err) {
+        console.error('Gagal mengambil file untuk ZIP:', doc.id, err);
+      }
+    }
+    
+    if (successCount === 0) {
+      setIsDownloading(false);
+      setDownloadProgress(null);
+      Swal.fire('Gagal', 'Tidak ada berkas yang berhasil diunduh.', 'error');
+      return;
+    }
+    
+    setDownloadProgress('Mengompresi ke dalam ZIP...');
+    try {
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const blobUrl = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      const today = new Date().toISOString().slice(0, 10);
+      a.download = `Srikandi_Naskah_Keluar_${today}_${successCount}_berkas.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+      
+      Swal.fire('Selesai!', `Berhasil mengunduh ${successCount} berkas dalam 1 file ZIP.`, 'success');
+    } catch (zipErr) {
+      console.error('ZIP error:', zipErr);
+      Swal.fire('Error', 'Gagal membuat file ZIP: ' + zipErr.message, 'error');
+    } finally {
+      setIsDownloading(false);
+      setDownloadProgress(null);
+    }
+  };
+
+  // Unduh satu per satu sebagai file PDF terpisah
+  const downloadSeparate = async () => {
+    if (selectedIds.length === 0) return;
+    
+    setIsDownloading(true);
+    const selectedDocs = documents.filter(doc => selectedIds.includes(doc.id));
+    let successCount = 0;
+    
+    for (let i = 0; i < selectedDocs.length; i++) {
+      const doc = selectedDocs[i];
+      setDownloadProgress(`Mengunduh berkas ${i + 1} dari ${selectedDocs.length}...`);
+      
+      try {
+        const fileConvert = encodeURIComponent(doc.file_convert);
+        const filePath = encodeURIComponent(doc.file_path);
+        const url = `/storage/geturlpreview?filename=${fileConvert}&folder=${filePath}&bucket=srikandi-prod`;
+        
+        const res = await api.get(url);
+        if (res.data && res.data.url) {
+          const fileRes = await fetch(res.data.url);
+          if (!fileRes.ok) throw new Error(`HTTP ${fileRes.status}`);
+          const blob = await fileRes.blob();
+          const blobUrl = URL.createObjectURL(blob);
           const a = document.createElement('a');
-          a.href = res.data.url;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
+          a.href = blobUrl;
+          let fileName = doc.file_name_original || doc.file_convert || `Dokumen_${doc.id}.pdf`;
+          fileName = fileName.replace(/[/\\?%*:|"<>]/g, '_');
+          a.download = fileName;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
           successCount++;
           
-          // Delay agar browser tidak memblokir multiple popup
-          await new Promise(r => setTimeout(r, 700));
-        } else {
-          console.error('Failed to get URL for', doc.id);
+          // Delay agar browser tidak mendeteksi spam unduhan
+          await new Promise(r => setTimeout(r, 800));
         }
       } catch (err) {
         console.error('Download error for', doc.id, err);
@@ -184,7 +273,11 @@ const BulkDownload = ({ token, decodedToken }) => {
     
     setIsDownloading(false);
     setDownloadProgress(null);
-    Swal.fire('Selesai', `Berhasil memproses ${successCount} dari ${selectedDocs.length} dokumen.`, 'success');
+    Swal.fire({
+      title: 'Proses Selesai',
+      text: `Berhasil memproses ${successCount} dari ${selectedDocs.length} berkas. Jika ada berkas yang tidak terunduh, pastikan izin "Automatic Downloads" telah diizinkan pada browser Anda.`,
+      icon: 'info'
+    });
   };
 
   const filteredDocuments = documents.filter(doc => {
@@ -210,8 +303,8 @@ const BulkDownload = ({ token, decodedToken }) => {
           </p>
         </div>
 
-        {/* Action Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+        {/* Action Buttons Toolbar */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
           <button 
             className="btn-secondary" 
             onClick={fetchDocuments} 
@@ -232,17 +325,31 @@ const BulkDownload = ({ token, decodedToken }) => {
             </button>
           )}
 
+          {/* Tombol Download ZIP (Rekomendasi Utama) */}
           <button 
             className="btn-download-action" 
-            onClick={downloadSelected} 
+            onClick={downloadAsZip} 
             disabled={selectedIds.length === 0 || isLoading || isDownloading}
+            title="Unduh semua berkas terpilih dalam 1 arsip ZIP (Bebas blokir browser)"
           >
-            <Download size={18} />
+            <Archive size={18} />
             {isDownloading ? (
               <span>{downloadProgress}</span>
             ) : (
-              <span>Download Terpilih ({selectedIds.length})</span>
+              <span>Download ZIP ({selectedIds.length})</span>
             )}
+          </button>
+
+          {/* Tombol Opsi Download Terpisah */}
+          <button 
+            className="btn-secondary" 
+            onClick={downloadSeparate} 
+            disabled={selectedIds.length === 0 || isLoading || isDownloading}
+            title="Unduh satu per satu sebagai file PDF terpisah"
+            style={{ fontSize: '0.85rem' }}
+          >
+            <Files size={16} />
+            <span>Pisah PDF ({selectedIds.length})</span>
           </button>
         </div>
       </div>
@@ -251,7 +358,9 @@ const BulkDownload = ({ token, decodedToken }) => {
       <div style={{ 
         display: 'flex', 
         alignItems: 'center', 
-        gap: '0.6rem', 
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '0.75rem', 
         background: 'rgba(59, 130, 246, 0.08)', 
         border: '1px solid rgba(59, 130, 246, 0.2)', 
         padding: '0.65rem 1rem', 
@@ -259,10 +368,12 @@ const BulkDownload = ({ token, decodedToken }) => {
         fontSize: '0.85rem', 
         color: '#bfdbfe' 
       }}>
-        <Info size={18} style={{ flexShrink: 0, color: 'var(--accent-color)' }} />
-        <span>
-          <strong>Status "TRANSAKSI":</strong> Menandakan naskah dinas berada dalam alur aktif (sudah ditandatangani TTE / selesai dikirimkan) dan berkas siap diunduh.
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Info size={18} style={{ flexShrink: 0, color: 'var(--accent-color)' }} />
+          <span>
+            <strong>Tips:</strong> Gunakan <strong>"Download ZIP"</strong> agar semua berkas langsung terunduh dalam 1 arsip tanpa terhalang proteksi pemblokir unduhan otomatis pada browser.
+          </span>
+        </div>
       </div>
 
       {/* Filter & Search Bar */}
@@ -423,7 +534,7 @@ const BulkDownload = ({ token, decodedToken }) => {
                       </span>
                     </td>
 
-                    {/* Aksi Tunggal (Unduh 1 file) */}
+                    {/* Aksi Tunggal (Unduh 1 file langsung) */}
                     <td style={{ textAlign: 'center' }}>
                       <button
                         onClick={() => downloadSingle(doc)}
