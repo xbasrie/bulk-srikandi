@@ -4,7 +4,100 @@ import api from './lib/api';
 import TokenInput from './components/TokenInput';
 import GlobalConfig from './components/GlobalConfig';
 import BulkForm from './components/BulkForm';
-import { Layers, Send, AlertCircle } from 'lucide-react';
+import { Layers, Send, AlertCircle, UploadCloud, Trash2 } from 'lucide-react';
+
+const GlobalLampiranDropzone = ({ lampirans, onLampiransChange, disabled }) => {
+  const [isDragActive, setIsDragActive] = React.useState(false);
+  const fileInputRef = React.useRef(null);
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setIsDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setIsDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragActive(false);
+    
+    if (disabled) return;
+    
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const newFiles = Array.from(e.dataTransfer.files);
+      onLampiransChange([...(lampirans || []), ...newFiles]);
+    }
+  };
+
+  const handleChange = (e) => {
+    e.preventDefault();
+    if (e.target.files && e.target.files.length > 0) {
+      const newFiles = Array.from(e.target.files);
+      onLampiransChange([...(lampirans || []), ...newFiles]);
+    }
+    e.target.value = null;
+  };
+
+  const removeFile = (e, index) => {
+    e.stopPropagation();
+    const newLampirans = [...(lampirans || [])];
+    newLampirans.splice(index, 1);
+    onLampiransChange(newLampirans);
+  };
+
+  return (
+    <div 
+      className={`drop-zone ${isDragActive ? 'drop-zone-active' : ''}`}
+      onDragEnter={handleDrag}
+      onDragLeave={handleDrag}
+      onDragOver={handleDrag}
+      onDrop={handleDrop}
+      onClick={() => !disabled && fileInputRef.current.click()}
+      style={{ opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer', padding: '1rem', marginTop: '0.5rem' }}
+    >
+      <input 
+        type="file" 
+        multiple
+        style={{ display: 'none' }}
+        ref={fileInputRef}
+        onChange={handleChange}
+        disabled={disabled}
+      />
+      {lampirans && lampirans.length > 0 ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', width: '100%' }}>
+          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', textAlign: 'left', marginBottom: '0.25rem' }}>
+            {lampirans.length} File Terpilih:
+          </div>
+          {lampirans.map((f, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--surface-color)', padding: '0.5rem', borderRadius: '6px', fontSize: '0.85rem', border: '1px solid var(--surface-border)' }}>
+              <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '85%' }}>{f.name}</span>
+              <button 
+                type="button"
+                onClick={(e) => removeFile(e, i)}
+                style={{ background: 'none', border: 'none', color: 'var(--danger-color)', cursor: 'pointer', padding: '0.2rem' }}
+                title="Hapus Lampiran"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          ))}
+          <div style={{ fontSize: '0.85rem', color: 'var(--primary-color)', marginTop: '0.5rem', fontWeight: 500 }}>
+            + Tambah file lain
+          </div>
+        </div>
+      ) : (
+        <>
+          <UploadCloud size={32} color="var(--text-secondary)" style={{ marginBottom: '0.5rem' }} />
+          <span className="drop-zone-text" style={{ fontSize: '0.9rem' }}>Klik atau Drag & Drop File Lampiran (Opsional)</span>
+        </>
+      )}
+    </div>
+  );
+};
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('srikandi_token') || '');
@@ -212,25 +305,11 @@ function App() {
                   File yang diupload di sini akan dilampirkan ke <strong>semua</strong> surat yang akan dikirim.
                 </p>
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <input
-                    type="file"
-                    multiple
-                    className="form-control"
-                    onChange={(e) => {
-                      if (e.target.files) {
-                        setGlobalLampirans(Array.from(e.target.files));
-                      }
-                    }}
+                  <GlobalLampiranDropzone 
+                    lampirans={globalLampirans}
+                    onLampiransChange={setGlobalLampirans}
                     disabled={isProcessing}
                   />
-                  {globalLampirans.length > 0 && (
-                    <div style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>
-                      <strong>{globalLampirans.length} file dipilih:</strong>
-                      <ul style={{ paddingLeft: '1.2rem', marginTop: '0.25rem', color: 'var(--text-secondary)' }}>
-                        {globalLampirans.map((f, i) => <li key={i}>{f.name}</li>)}
-                      </ul>
-                    </div>
-                  )}
                 </div>
               </div>
 
