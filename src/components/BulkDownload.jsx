@@ -13,7 +13,17 @@ const BulkDownload = ({ token, decodedToken }) => {
   const fetchDocuments = async () => {
     setIsLoading(true);
     try {
-      const url = `/naskah-keluar/api/log-naskah/log-naskah-keluar?cursor=null&rows=50&user_id=${decodedToken.id}&sortField=&sortOrder=null`;
+      const filterParams = [
+        'filters%5Btanggal%5D%5Bvalue%5D=',
+        'filters%5Bnomor%5D%5Bvalue%5D=',
+        'filters%5Bhal%5D%5Bvalue%5D=',
+        'filters%5Borganisasi_created_nama%5D%5Bvalue%5D=',
+        'filters%5Bstatus_verifikator%5D%5Bvalue%5D=',
+        'filters%5Bstatus_penandatangan%5D%5Bvalue%5D=',
+        'filters%5Bstatus_send%5D%5Bvalue%5D=',
+        'filters%5Bstatus_berkas%5D%5Bvalue%5D='
+      ].join('&');
+      const url = `/naskah-keluar/api/log-naskah/log-naskah-keluar?cursor=null&rows=50&user_id=${decodedToken.id}&sortField=&sortOrder=null&${filterParams}`;
       const res = await api.get(url);
       if (res.data && res.data.success) {
         setDocuments(res.data.result.data || []);
