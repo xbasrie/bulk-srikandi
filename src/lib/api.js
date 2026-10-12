@@ -3,7 +3,7 @@ import Swal from 'sweetalert2';
 
 // Create an Axios instance
 const api = axios.create({
-  baseURL: '/arsip-api',
+  baseURL: import.meta.env.DEV ? '/arsip-api' : 'https://api.arsip.go.id',
   headers: {
     'Accept': 'application/json',
     'Content-Type': 'application/json',
