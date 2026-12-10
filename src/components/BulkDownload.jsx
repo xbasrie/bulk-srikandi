@@ -16,6 +16,21 @@ import {
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
+// Nama file unduhan: pakai nama original, tapi ekstensinya mengikuti
+// file_convert. Srikandi mengonversi upload Word menjadi PDF, jadi file
+// yang diunduh isinya PDF — kalau namanya tetap .docx, file tidak bisa dibuka.
+const getDownloadFileName = (doc) => {
+  const baseName = doc.file_name_original || doc.file_convert || `Dokumen_${doc.id}`;
+  const cleanName = baseName.replace(/[/\\?%*:|"<>]/g, '_');
+  const convertExt = (doc.file_convert || '').match(/\.([a-z0-9]+)$/i);
+  const ext = convertExt ? `.${convertExt[1].toLowerCase()}` : '.pdf';
+  const nameWithoutExt = cleanName.replace(
+    /\.(docx?|pdf|xlsx?|pptx?|odt|ods|odp|rtf|txt|jpe?g|png)$/i,
+    ''
+  );
+  return `${nameWithoutExt}${ext}`;
+};
+
 const BulkDownload = ({ token, decodedToken }) => {
   const [documents, setDocuments] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -138,8 +153,7 @@ const BulkDownload = ({ token, decodedToken }) => {
         const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = blobUrl;
-        let fileName = doc.file_name_original || doc.file_convert || `Dokumen_${doc.id}.pdf`;
-        fileName = fileName.replace(/[/\\?%*:|"<>]/g, '_');
+        const fileName = getDownloadFileName(doc);
         a.download = fileName;
         document.body.appendChild(a);
         a.click();
@@ -179,8 +193,7 @@ const BulkDownload = ({ token, decodedToken }) => {
           if (!fileRes.ok) throw new Error(`HTTP ${fileRes.status}`);
           const buffer = await fileRes.arrayBuffer();
           
-          let fileName = doc.file_name_original || doc.file_convert || `Dokumen_${doc.id}.pdf`;
-          fileName = fileName.replace(/[/\\?%*:|"<>]/g, '_');
+          let fileName = getDownloadFileName(doc);
           if (usedNames.has(fileName)) {
             const extIdx = fileName.lastIndexOf('.');
             if (extIdx !== -1) {
@@ -254,8 +267,7 @@ const BulkDownload = ({ token, decodedToken }) => {
           const blobUrl = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = blobUrl;
-          let fileName = doc.file_name_original || doc.file_convert || `Dokumen_${doc.id}.pdf`;
-          fileName = fileName.replace(/[/\\?%*:|"<>]/g, '_');
+          const fileName = getDownloadFileName(doc);
           a.download = fileName;
           document.body.appendChild(a);
           a.click();
